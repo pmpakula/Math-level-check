@@ -304,7 +304,7 @@ const SK=[
 {id:'geo',g:12,sol:'MA.FR.3',n:'Infinite geometric series',tip:'If |r| < 1, the sum is a₁ ÷ (1 − r). Find r by dividing a term by the one before it.',gen(){const[n,d]=P([[1,2],[1,3],[1,4],[2,3],[-1,2],[3,4],[1,5],[-1,3],[2,5]]),a=d*d*R(1,4),T=[0,1,2].map(k=>fr(a*n**k,d**k));let s=T[0];for(let k=1;k<3;k++){const t=T[k];s+=t.startsWith('−')?' − '+t.slice(1):' + '+t}return{q:`Find the sum: ${s} + …`,ans:fr(a*d,d-n),ds:[[fr(a*d,d+n),'Used 1 + r instead of 1 − r'],['Diverges','Thought an infinite sum cannot be finite'],[fr(a*n,d-n),'Used the second term as the numerator']],fill:()=>fr(R(2,40),R(1,3))}}},
 ];
 const SKM=Object.fromEntries(SK.map(s=>[s.id,s]));
-{const lg0=SKM.logr.gen;SKM.logr.gen=function(){const r=lg0(),vs=[r.ans,...r.ds.map(d=>d[0])].map(String),sw=v=>{const L=[...new Set((v.match(/\b[a-z]\b/g)||[]).filter(c=>c!=='g'))];return L.length===2?v.replace(new RegExp('\\b'+L[0]+'\\b','g'),'#').replace(new RegExp('\\b'+L[1]+'\\b','g'),L[0]).replace(/#/g,L[1]):null};r.pool=vs.flatMap(v=>[v.replace(' + ',' − '),v.replace(' − ',' + '),sw(v),v.replace(/\d/,d=>+d+1)]).filter(Boolean);r.ft=r.ds[0][1];return r}}
+{const lg0=SKM.logr.gen;SKM.logr.gen=function(){const r=lg0(),vs=[r.ans,...r.ds.map(d=>d[0])].map(String),sw=v=>{const L=[...new Set((v.match(/\b[a-z]\b/g)||[]).filter(c=>c!=='g'))];return L.length===2?v.replace(new RegExp('\\b'+L[0]+'\\b','g'),'#').replace(new RegExp('\\b'+L[1]+'\\b','g'),L[0]).replace(/#/g,L[1]):null};r.pool=vs.slice(1).flatMap(v=>[v.replace(' + ',' − '),v.replace(/\d/,d=>+d+1)]).filter(Boolean);r.ft=r.ds[0][1];return r}}
 const GR=[0,1,2,3,4,5,6,7,8,9,10,11,12];
 const LV={0:'Kindergarten',1:'Grade 1',2:'Grade 2',3:'Grade 3',4:'Grade 4',5:'Grade 5',6:'Math 6',7:'Math 7',8:'Math 8 (Pre-Algebra)',9:'Algebra 1',10:'Geometry',11:'Algebra 2',12:'Precalculus'};
 const LVS={0:'K',1:'Gr 1',2:'Gr 2',3:'Gr 3',4:'Gr 4',5:'Gr 5',6:'M6',7:'M7',8:'M8',9:'Alg 1',10:'Geo',11:'Alg 2',12:'Pre'};
@@ -315,13 +315,15 @@ const calcText=sk=>CALC_NO.has(sk.id)||sk.g<=3?'No calculator':'Calculator allow
 let BAG=[];
 function spread(a){a=shuf(a.slice());const out=[];while(a.length){const last=out.length?out[out.length-1].sid:null;let k=a.findIndex(x=>x.sid!==last);if(k<0)k=0;out.push(a.splice(k,1)[0])}return out}
 const SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹',NOMUT=new Set(['unit','ident','logic','kcomp','kshape','kcal','half1','frac2','eo2','frac3','equiv4','dec4','fact4','time1','time2','tens1']);
-const valOf=v=>{let t=String(v).replace(/−/g,'-').replace(/[$%°,]|cm²/g,'').trim();if(/^-?\d+(\.\d+)?$/.test(t))return +t;const f=t.match(/^(-?\d+)\/(\d+)$/);return f?f[1]/f[2]:null};
+const valOf=v=>{const cents=/¢/.test(String(v));let t=String(v).replace(/−/g,'-').replace(/[$%°¢,]|cm²|sq ft| cm| ft/g,'').trim();if(/^-?\d+(\.\d+)?$/.test(t))return cents?+t/100:+t;let f=t.match(/^(-?\d+)\/(\d+)$/);if(f)return f[1]/f[2];f=t.match(/^(-?\d*)√(\d+)(?:\/(\d+))?$/);if(f)return(f[1]===''?1:f[1]==='-'?-1:+f[1])*Math.sqrt(+f[2])/(f[3]?+f[3]:1);f=t.match(/^(-?\d*)π(?:\/(\d+))?$/);if(f)return(f[1]===''?1:f[1]==='-'?-1:+f[1])*Math.PI/(f[2]?+f[2]:1);return null};
+const toFn=s=>{let t=String(s).replace(/^y = /,'').replace(/−/g,'-').replace(/·|×/g,'*').replace(/\s+/g,'');if(!/x/.test(t)||/[^0-9x+\-*/().⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t))return null;t=t.replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'**('+[...m].map(c=>c==='⁻'?'-':SUPD.indexOf(c)).join('')+')').replace(/(\d|\))(x|\()/g,'$1*$2').replace(/x\(/g,'x*(').replace(/\)\(/g,')*(');try{const f=new Function('x','return ('+t+')');return isFinite(f(1.7))?f:null}catch(e){return null}};
+const canon=x=>{let s=String(x).replace(/= \+/g,'= ').replace(/^\+/,'');let m=s.match(/^\(x ([+−]) (\d+)\)\(x ([+−]) (\d+)\)$/);if(m)return'F'+[m[1]+m[2],m[3]+m[4]].sort().join();m=s.match(/^x = (−?\d+) or x = (−?\d+)$/);if(m)return'S'+[m[1],m[2]].sort().join();return s};
 function mutate(v){const s=String(v),toks=[...s.matchAll(/(\d+(?:\.\d+)?)|([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)|(−)/g)],nums=toks.filter(t=>t[1]);if(!toks.length)return null;
- const okT=toks.filter(t=>t[1]||(t[2]&&(!nums.length||/10$/.test(s.slice(0,t.index))))||(t[3]&&(t.index===0||s[t.index-1]==='('||s[t.index-1]===' ')));if(!okT.length)return null;const t=P(okT);let rep;
- if(t[1]){const n=parseFloat(t[1]),dec=(t[1].split('.')[1]||'').length;let d=P([-2,-1,1,2,3])*(dec?10**-dec:1);if(n>=20&&!dec&&Math.random()<.4)d*=10;let r=+(n+d).toFixed(dec);if(r<=0||(!dec&&r===1&&n!==1))r=+(n+Math.abs(d)+(dec?0:1)).toFixed(dec);rep=String(r)}
+ const okT=toks.filter(t=>(t[1]&&!(t[1]==='10'&&/^[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s.slice(t.index+2))))||(t[2]&&(!nums.length||/10$/.test(s.slice(0,t.index))))||(t[3]&&(t.index===0||s[t.index-1]==='('||s[t.index-1]===' ')));if(!okT.length)return null;const t=P(okT);let rep;
+ if(t[1]){const n=parseFloat(t[1]),dec=(t[1].split('.')[1]||'').length;let d=P([-2,-1,1,2,3])*(dec?10**-dec:1);if(n>=20&&!dec&&Math.random()<.4)d*=10;let r=+(n+d).toFixed(dec);if(r<=0||(!dec&&r===1&&n!==1))r=+(n+Math.abs(d)+(dec?0:1)).toFixed(dec);rep=r.toFixed(dec)}
  else if(t[2]){const neg=t[2][0]==='⁻',n=+[...t[2].replace('⁻','')].map(c=>SUPD.indexOf(c)).join('')*(neg?-1:1);let r=n+P([-1,1,2]);if(r===0||r===1)r=n+(n<0?-1:3);rep=sup(r)}
- else{if(s[t.index-1]===' '){rep='+'}else rep=''}
- let out=s.slice(0,t.index)+rep+s.slice(t.index+t[0].length);out=out.replace(/(^|[^\d/])(−?\d+)\/(\d+)(?![\d√])/g,(m0,pre,a,b)=>pre+fr(+a.replace('−','-'),+b));
+ else{const prev=s.slice(0,Math.max(0,t.index-1)).trimEnd().slice(-1);rep=(s[t.index-1]===' '&&prev&&!/[=,(]/.test(prev))?'+':''}
+ let out=s.slice(0,t.index)+rep+s.slice(t.index+t[0].length);out=out.replace(/(^|[^\d])(\d*)π\/(\d+)/g,(m0,pre,a,b)=>pre+rf(a===''?1:+a,+b));out=out.replace(/(^|[^\d/π])(−?\d+)\/(\d+)(?![\d√])/g,(m0,pre,a,b)=>pre+fr(+a.replace('−','-'),+b));
  if(/√(1|4|9|16|25|36|49|64|81|100)(?!\d)/.test(out)||/\/0(?!\d)|NaN/.test(out))return null;return out}
 const lev=(a,b)=>{if(a===b)return 0;let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
 const FEAT=[v=>/−/.test(v),v=>/\//.test(v),v=>/√/.test(v),v=>/π/.test(v),v=>/\.\d/.test(v),v=>(v.match(/\d+/g)||[]).length];
@@ -333,8 +335,8 @@ function cueScore(vs,T,D){let sc=0;const a=0;
  return sc}
 const CLOSED=new Set(['kcomp','eo2','frac3','dec4','fact4']);
 function build(sk,o0){const o=o0||sk.gen();if(CLOSED.has(sk.id)){o.fill=()=>null;o.pool=[]}const ans=String(o.ans),av=valOf(ans),seen=new Set([ans]),ft=o.ft||'Calculation slip';
- const fresh=s=>{if(s==null)return false;s=String(s);if(/NaN|Infinity|null|undefined/.test(s)||seen.has(s))return false;const v=valOf(s);if(av!==null&&v!==null&&Math.abs(v-av)<1e-9)return false;return true};
- const add=(v,tag,kind,arr)=>{if(fresh(v)){seen.add(String(v));arr.push({v:String(v),tag,kind})}};
+ const seenC=new Set([canon(ans)]),af=toFn(ans),fresh=s=>{if(s==null)return false;s=String(s);if(/NaN|Infinity|null|undefined/.test(s)||seen.has(s)||seenC.has(canon(s)))return false;if(af){const f=toFn(s);if(f&&[1.7,-2.3,3.1].every(x=>Math.abs(f(x)-af(x))<1e-9*Math.max(1,Math.abs(af(x)))))return false}const v=valOf(s);if(av!==null&&v!==null&&Math.abs(v-av)<1e-9)return false;return true};
+ const add=(v,tag,kind,arr)=>{if(fresh(v)){seen.add(String(v));seenC.add(canon(v));arr.push({v:String(v),tag,kind})}};
  const base=[],extra=[];for(const[v,t]of o.ds||[])add(v,t,'b',base);
  for(const v of o.pool||[])add(v,ft,'x',extra);
  if(!NOMUT.has(sk.id))for(const b of base){let n=0,k=0;while(n<6&&k++<18){const mv=mutate(b.v);if(fresh(mv)){add(mv,b.tag,'m',extra);extra[extra.length-1].par=b;n++}}}
@@ -351,7 +353,7 @@ function build(sk,o0){const o=o0||sk.gen();if(CLOSED.has(sk.id)){o.fill=()=>null
   {const rest=shuf(pool.filter(x=>!pick.includes(x)));while(pick.length<3&&rest.length)pick.push(rest.pop())}
   const nb=pick.filter(p=>p.kind==='b').length;const ids=[0,...pick.map(p=>p.ix)];const sc=cueScore([ans,...pick.map(p=>p.v)],T,(i,j)=>Lk(ids[i],ids[j]))+(nb<1?1:0)+Math.random()*.3;if(sc<bestSc){bestSc=sc;best=pick}}
  const out=[{v:ans,ok:1},...best.slice(0,3).map(p=>({v:p.v,tag:p.tag}))];
- k=0;while(out.length<4&&k++<40){const v=fill();if(v==null)break;if(fresh(v)){seen.add(String(v));out.push({v:String(v),tag:ft})}}
+ k=0;while(out.length<4&&k++<40){const v=fill();if(v==null)break;if(fresh(v)){seen.add(String(v));seenC.add(canon(v));out.push({v:String(v),tag:ft})}}
  const ch=shuf(out);if(!BAG.length)BAG=shuf([0,1,2,3]);const w=BAG.pop(),at=ch.findIndex(c=>c.ok);[ch[at],ch[w]]=[ch[w],ch[at]];return{q:o.q,alt:o.alt,ans,ch}}
 
 const $=id=>document.getElementById(id);
