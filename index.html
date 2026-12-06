@@ -80,9 +80,10 @@ label{font-weight:600;font-size:15px}
     <div class="mute" id="t-topic" style="font-size:14px"></div>
     <div id="t-q" class="q"></div>
     <div id="t-ch" class="ch"></div>
+    <div class="subrow"><button class="pri" id="t-sub" disabled>Submit</button></div>
     <div id="t-fb" class="fbk hide"></div>
   </div>
-  <p class="mute" style="font-size:13px">Keys 1–4 pick an answer, 5 is “I don't know”, Enter goes on.</p>
+  <p class="mute keyhint" style="font-size:13px">Pick an answer, then Submit. Keys: 1–4 pick, 5 picks “I don't know”, Enter submits.</p>
 </section>
 <style>
 .q{font-size:clamp(22px,3.6vw,32px);font-weight:600;margin:8px 0 22px;line-height:1.3;overflow-wrap:anywhere}
@@ -90,7 +91,15 @@ label{font-weight:600;font-size:15px}
 .ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ch button{text-align:left;font-size:19px;padding:14px 16px;display:flex;gap:12px;align-items:center;background:var(--card)}
 .ch button span{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--edge);display:grid;place-items:center;font-size:14px;color:var(--mute)}
-.ch button:hover{border-color:var(--blue)}
+@media(hover:hover){.ch button:hover{border-color:var(--blue)}}
+.ch .sel{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset;background:color-mix(in srgb,var(--blue) 14%,var(--card))}
+.ch .sel span{background:var(--blue);border-color:var(--blue);color:#fff}
+.ch button{-webkit-tap-highlight-color:transparent}
+.subrow{display:flex;justify-content:flex-end;margin-top:14px}
+.subrow button{min-width:160px;font-size:18px}
+.subrow button:disabled{opacity:.45;cursor:default}
+@media(hover:none){.keyhint{display:none}}
+@media(max-width:560px){.subrow button{width:100%}}
 .ch .idk{grid-column:1/-1;font-size:16px;color:var(--mute)}
 .ch .right{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
 .ch .wrong{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
@@ -253,7 +262,7 @@ return{q:o.q,ans,ch:shuf(out)}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-let S=null,locked=false;
+let S=null,locked=false,pick=null;
 
 $('f-grade').innerHTML=GR.map(g=>`<option value="${g}">${g===5?'Grade 5':LV[g]+' (usually grade '+g+')'}</option>`).join('');
 
@@ -280,21 +289,24 @@ function render(it){const sk=SKM[it.sid],c=S.cur;
   $('t-topic').textContent=`${sk.n} · SOL ${sk.sol}`;$('t-q').innerHTML=c.q;
   $('t-ch').innerHTML=c.ch.map((o,i)=>`<button data-i="${i}"><span>${i+1}</span><em style="font-style:normal"></em></button>`).join('')+`<button class="idk" data-i="-1">I don't know</button>`;
   [...$('t-ch').querySelectorAll('button[data-i] em')].forEach((e,i)=>e.textContent=c.ch[i].v);
+  pick=null;$('t-sub').disabled=true;$('t-sub').parentElement.classList.remove('hide');try{document.activeElement&&document.activeElement.blur()}catch(e){}
   $('t-fb').classList.add('hide');ladder();
 }
 function ladder(){const curG=S.queue[S.i]?SKM[S.queue[S.i].sid].g:null,maxDone=Math.max(0,...S.log.map(x=>x.g));$('t-ladder').innerHTML=GR.map(g=>{const st=g<S.start?'skip':S.phase==='recheck'?'done':g===curG?'now':g<curG?'done':'';return`<div class="rung${st==='now'?' cur':''}"><b>${LVS[g]}</b>${st||'&nbsp;'}<div class="fill" style="width:${st==='done'?100:0}%"></div></div>`}).join('')}
 
-function answer(i){if(locked)return;locked=true;const it=S.queue[S.i],sk=SKM[it.sid],c=S.cur,o=i>=0?c.ch[i]:null,ok=!!(o&&o.ok);
+function choose(i){if(locked)return;pick=i;$('t-ch').querySelectorAll('button[data-i]').forEach(b=>b.classList.toggle('sel',+b.dataset.i===i));$('t-sub').disabled=false}
+function answer(i){if(locked)return;locked=true;$('t-sub').disabled=true;$('t-ch').querySelectorAll('.sel').forEach(b=>b.classList.remove('sel'));const it=S.queue[S.i],sk=SKM[it.sid],c=S.cur,o=i>=0?c.ch[i]:null,ok=!!(o&&o.ok);
   S.log.push({sid:it.sid,g:sk.g,kind:it.kind,q:c.q.replace(/<sup>(.*?)<\/sup>/g,'^($1)'),ans:c.ans,given:o?o.v:"I don't know",ok,tag:ok?'':(o?o.tag:"Said I don't know"),ms:Date.now()-S.t0});
   if(!ok&&it.kind==='climb'&&!S.probed[it.sid]){S.probed[it.sid]=1;const add=Array.from({length:S.probeN},()=>({sid:it.sid,kind:'probe'}));S.queue.splice(S.i+1,0,...add)}
   S.i++;S.cur=null;save();
-  if(S.fb){const bs=$('t-ch').querySelectorAll('button[data-i]');bs.forEach(b=>{const k=+b.dataset.i;if(k>=0&&c.ch[k].ok)b.classList.add('right');if(k===i&&!ok)b.classList.add('wrong')});const f=$('t-fb');f.classList.remove('hide');f.innerHTML=`<span style="color:var(${ok?'--ok':'--red'})">${ok?'Correct':'Not quite. Answer: '+esc(c.ans)}</span><button class="pri" id="t-next">Next</button>`;$('t-next').onclick=ask;$('t-next').focus()}
+  if(S.fb){const bs=$('t-ch').querySelectorAll('button[data-i]');bs.forEach(b=>{const k=+b.dataset.i;if(k>=0&&c.ch[k].ok)b.classList.add('right');if(k===i&&!ok)b.classList.add('wrong')});$('t-sub').parentElement.classList.add('hide');const f=$('t-fb');f.classList.remove('hide');f.innerHTML=`<span style="color:var(${ok?'--ok':'--red'})">${ok?'Correct':'Not quite. Answer: '+esc(c.ans)}</span><button class="pri" id="t-next">Next</button>`;$('t-next').onclick=ask;$('t-next').focus()}
   else{ladder();setTimeout(ask,120)}
 }
 function startRecheck(){const weak=[...new Set(S.log.filter(x=>!x.ok).map(x=>x.sid))];if(!weak.length)return finish();const add=[];weak.forEach(id=>{for(let k=0;k<S.reN;k++)add.push({sid:id,kind:'recheck'})});S.queue=S.queue.slice(0,S.i).concat(shuf(add));S.phase='recheck';ask()}
 
-$('t-ch').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b&&!b.closest('.fbk'))answer(+b.dataset.i)});
-document.addEventListener('keydown',e=>{if($('test').classList.contains('hide')||!$('modal').classList.contains('hide'))return;if(e.key==='Enter'&&$('t-next')&&!$('t-fb').classList.contains('hide')){e.preventDefault();ask();return}const n=+e.key;if(n>=1&&n<=4&&!locked)answer(n-1);if(n===5&&!locked)answer(-1)});
+$('t-ch').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b&&!locked)choose(+b.dataset.i)});
+$('t-sub').addEventListener('click',()=>{if(pick!==null&&!locked)answer(pick)});
+document.addEventListener('keydown',e=>{if($('test').classList.contains('hide')||!$('modal').classList.contains('hide'))return;if(e.key==='Enter'&&$('t-next')&&!$('t-fb').classList.contains('hide')){e.preventDefault();ask();return}if(e.key==='Enter'&&pick!==null&&!locked){e.preventDefault();answer(pick);return}const n=+e.key;if(n>=1&&n<=4&&!locked)choose(n-1);if(n===5&&!locked)choose(-1)});
 $('m-go').onclick=()=>{$('modal').classList.add('hide');ask()};
 $('m-skip').onclick=()=>{$('modal').classList.add('hide');S.queue=S.queue.slice(0,S.i);startRecheck()};
 $('t-end').onclick=()=>{if(S.log.length)finish();else{LS.del('mathdx_cur');show('start')}};
