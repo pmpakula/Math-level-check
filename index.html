@@ -53,9 +53,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <label>Start at grade<br><select id="f-grade"></select></label>
         <label>Questions per skill<br><select id="f-depth"><option value="5" selected>5 (315 to start)</option><option value="8">8 (504 to start)</option><option value="10">10 (630 to start)</option></select></label>
         <label>Follow-ups after a miss<br><select id="f-probe"><option selected>5</option><option>8</option><option>10</option></select></label>
+        <label>Move on early when he is getting it<br><select id="f-fast"><option value="20" selected>After 20 questions (85%+ right)</option><option value="15">After 15 questions (85%+ right)</option><option value="25">After 25 questions (85%+ right)</option><option value="0">Off: ask every question</option></select></label>
         <label>Re-check questions per weak skill<br><select id="f-re"><option selected>5</option><option>8</option><option>10</option></select></label>
       </div>
-      <p class="mute" style="margin:0;font-size:14px;font-weight:400">Every miss adds its follow-ups, and every weak skill gets its re-check questions at the end, so a student who struggles will see a lot more questions. No question repeats within a test.</p>
+      <p class="mute" style="margin:0;font-size:14px;font-weight:400">Every miss adds its follow-ups, and every weak skill gets its re-check questions at the end, so a student who struggles will see a lot more questions. No question repeats within a test. Each question says whether a calculator is allowed, following Virginia SOL test rules: grades 5–7 have no-calculator parts (basic computation here), grades 6–8 allow a scientific calculator on the rest, and Algebra 1 and up allow a graphing calculator.</p>
       <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="f-fb" style="width:22px;height:22px"> Show right/wrong after each answer (off gives a cleaner assessment)</label>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" type="submit">Start the test</button><button type="button" id="resume" class="hide">Resume unfinished test</button></div>
     </form>
@@ -77,7 +78,7 @@ label{font-weight:600;font-size:15px}
   <div class="ladder" id="t-ladder"></div>
   <div class="paper">
     <div id="t-banner" class="banner hide"></div>
-    <div class="mute" id="t-topic" style="font-size:14px"></div>
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div class="mute" id="t-topic" style="font-size:14px"></div><span id="t-calc" class="calc"></span></div>
     <div id="t-q" class="q"></div>
     <div id="t-ch" class="ch"></div>
     <div class="subrow"><button class="pri" id="t-sub" disabled>Submit</button></div>
@@ -88,6 +89,10 @@ label{font-weight:600;font-size:15px}
 <style>
 .q{font-size:clamp(22px,3.6vw,32px);font-weight:600;margin:8px 0 22px;line-height:1.3;overflow-wrap:anywhere}
 .q sup{font-size:.6em}
+.simp{font-size:15px;font-weight:400;color:var(--mute);margin-top:6px}
+.calc{font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;border:1.5px solid var(--edge);white-space:nowrap}
+.calc.no{border-color:var(--red);color:var(--red)}
+.calc.yes{border-color:var(--ok);color:var(--ok)}
 .ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ch button{text-align:left;font-size:19px;padding:14px 16px;display:flex;gap:12px;align-items:center;background:var(--card)}
 .ch button span{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--edge);display:grid;place-items:center;font-size:14px;color:var(--mute)}
@@ -184,7 +189,7 @@ const SK=[
 {id:'prime',g:5,sol:'5.NS.2',n:'Prime factorization',tip:'Use a factor tree and keep splitting until every branch ends in a prime (2, 3, 5, 7, …). Multiply back to check.',gen(){let f;do{f=[];let n=1;while(n<20||Math.random()<.5){const p=P([2,2,3,3,5,7,11,13]);if(n*p>100)break;f.push(p);n*=p}}while(f.length<2||(f.length===2&&Math.random()<.5));f.sort((a,b)=>a-b);const n=f.reduce((a,b)=>a*b,1),J=a=>a.join(' × ');return{q:`What is the prime factorization of ${n}?`,ans:J(f),ds:[[J([f[0]*f[1],...f.slice(2)]),'Stopped before every factor was prime'],[J(f.slice(1)),'Missed a factor (the product is not the number)'],[J([f[0],n/f[0]]),'Gave a factor pair, not all prime factors']],fill:()=>J([...f.slice(0,-1),P([3,5,7,11])]),ft:'Missed a factor (the product is not the number)'}}},
 {id:'fadd',g:5,sol:'5.CE.2',n:'Adding fractions',tip:'Find a common denominator, rescale both numerators, then add only the numerators. Fraction strips or area models help.',gen(){let b=R(2,9),d=R(2,9);while(d===b)d=R(2,9);let a=R(1,b-1);while(gcd(a,b)>1)a=R(1,b-1);let c=R(1,d-1);while(gcd(c,d)>1)c=R(1,d-1);return{q:`${a}/${b} + ${c}/${d} = ?`,ans:fr(a*d+c*b,b*d),ds:[[fr(a+c,b+d),'Added numerators and denominators straight across'],[fr(a+c,b*d),'Common denominator, but numerators not rescaled'],[fr(a*c,b*d),'Multiplied instead of added']],fill:()=>fr(R(1,30),b*d)}}},
 {id:'dec',g:5,sol:'5.CE.3',n:'Multiplying decimals',tip:'Multiply as whole numbers, then count the total decimal places in both factors. Estimate to check (3.4 × 0.6 is about 2).',gen(){let A=R(11,99);while(A%10===0)A=R(11,99);const B=R(2,9);return{q:`${A/10} × ${B/10} = ?`,ans:num(A*B/100),ds:[[num(A*B/10),'Misplaced the decimal point'],[num(A*B/1000),'Misplaced the decimal point'],[num(A/10+B/10),'Added instead of multiplied']],fill:()=>num((A*B+R(1,9))/100)}}},
-{id:'ops',g:5,sol:'5.CE.4',n:'Order of operations',tip:'Parentheses, then multiply/divide left to right, then add/subtract left to right. Underline the step done first.',gen(){const a=R(2,12),b=R(2,9),c=R(2,9),d=R(1,9);if(Math.random()<.5)return{q:`${a} + ${b} × ${c} − ${d} = ?`,ans:a+b*c-d,ds:[[(a+b)*c-d,'Worked left to right, ignoring order of operations'],[a+b*(c-d),'Subtracted before multiplying'],[a+b+c-d,'Added instead of multiplied']]};return{q:`${b*c} ÷ ${b} + ${a} × (${d} + ${c}) = ?`,ans:c+a*(d+c),ds:[[(c+a)*(d+c),'Added before multiplying'],[c+a*d+c,'Ignored the parentheses'],[c+a+d+c,'Added instead of multiplied']]}}},
+{id:'ops',g:5,sol:'5.CE.4',n:'Order of operations',tip:'Parentheses, then multiply/divide left to right, then add/subtract left to right. Underline the step done first.',gen(){const a=R(2,12),b=R(2,9),c=R(2,9),d=R(1,9);const v=R(1,4);if(v===1)return{q:`${a} + ${b} × ${c} − ${d} = ?`,ans:a+b*c-d,ds:[[(a+b)*c-d,'Worked left to right, ignoring order of operations'],[a+b*(c-d),'Subtracted before multiplying'],[a+b+c-d,'Added instead of multiplied']]};if(v===2)return{q:`(${a} + ${b}) × ${c} − ${d} = ?`,ans:(a+b)*c-d,ds:[[a+b*c-d,'Ignored the parentheses'],[(a+b)*(c-d),'Subtracted before multiplying'],[a+b+c-d,'Added instead of multiplied']]};if(v===3){const e=R(2,5),f=R(2,5),A=R(6,12),B=R(5,9);return{q:`${A} × ${B} − ${e} × ${f} + ${d} = ?`,ans:A*B-e*f+d,ds:[[(A*B-e)*f+d,'Worked left to right, ignoring order of operations'],[A*B-e*(f+d),'Added before subtracting'],[A*B-e+f+d,'Skipped the second multiplication']]}}return{q:`${b*c} ÷ ${b} + ${a} × (${d} + ${c}) = ?`,ans:c+a*(d+c),ds:[[(c+a)*(d+c),'Added before multiplying'],[c+a*d+c,'Ignored the parentheses'],[c+a+d+c,'Added instead of multiplied']]}}},
 {id:'tri',g:5,sol:'5.MG.2',n:'Area of a right triangle',tip:'Area = ½ × base × height. A right triangle is half of a rectangle.',gen(){const b=2*R(2,10),h=R(3,15);return{q:`A right triangle has legs ${b} cm and ${h} cm. What is its area?`,ans:b*h/2+' cm²',ds:[[b*h+' cm²','Forgot to divide by 2'],[(b+h)+' cm²','Added instead of multiplied'],[2*(b+h)+' cm²','Found a perimeter-style total instead of area']],fill:()=>(b*h/2+R(1,9))+' cm²'}}},
 {id:'tang',g:5,sol:'5.MG.3',n:'Triangle angle sum',tip:'The three angles of any triangle add to 180°. Subtract both known angles from 180.',gen(){const a=R(25,80),b=R(25,80),c=180-a-b;return{q:`Two angles of a triangle are ${a}° and ${b}°. What is the third angle?`,ans:c+'°',ds:[[360-a-b+'°','Used 360° (that is for quadrilaterals)'],[180-a+'°','Subtracted only one angle'],[a+b+'°','Added the given angles']],fill:()=>R(20,120)+'°'}}},
 {id:'mean',g:5,sol:'5.PS.2',n:'Mean, median and range',tip:'Mean: add, then divide by how many. Median: put in order first, take the middle. Range: largest minus smallest.',gen(){let a;do{a=Array.from({length:5},()=>R(2,20))}while(a.reduce((x,y)=>x+y)%5||new Set(a).size<5);const s=[...a].sort((x,y)=>x-y),sum=a.reduce((x,y)=>x+y),mean=sum/5,med=s[2],v=R(1,3),L=a.join(', ');if(v===1)return{q:`Find the mean of: ${L}`,ans:mean,ds:[[med,'Found the median instead of the mean'],[sum,'Added but did not divide'],[num(sum/4),'Divided by the wrong count']]};if(v===2)return{q:`Find the median of: ${L}`,ans:med,ds:[[a[2],'Took the middle number without ordering the list first'],[mean,'Found the mean instead of the median'],[s[4]-s[0],'Found the range instead']]};return{q:`Find the range of: ${L}`,ans:s[4]-s[0],ds:[[s[4],'Gave the largest value, not the spread'],[Math.abs(a[4]-a[0]),'Subtracted first and last without ordering'],[med,'Found the median instead']]}}},
@@ -255,9 +260,14 @@ const GR=[5,6,7,8,9,10,11,12];
 const LV={5:'Grade 5',6:'Math 6',7:'Math 7',8:'Math 8 (Pre-Algebra)',9:'Algebra 1',10:'Geometry',11:'Algebra 2',12:'Precalculus'};
 const LVS={5:'Gr 5',6:'M6',7:'M7',8:'M8',9:'Alg 1',10:'Geo',11:'Alg 2',12:'Pre'};
 
+const CALC_NO=new Set(['mul','div','prime','fadd','dec','ops','fdp','int','exp','fmul','sci','sqr']);
+const SIMP=new Set(['fadd','fmul','prob','slope','trig','geo','lim','arc','gvol','prop','sim']);
+const calcText=sk=>CALC_NO.has(sk.id)?'No calculator':'Calculator allowed ('+(sk.g===5?'four-function':sk.g<=8?'scientific':'graphing')+')';
+let BAG=[];
+function spread(a){a=shuf(a.slice());const out=[];while(a.length){const last=out.length?out[out.length-1].sid:null;let k=a.findIndex(x=>x.sid!==last);if(k<0)k=0;out.push(a.splice(k,1)[0])}return out}
 function build(sk){const o=sk.gen(),ans=String(o.ans),seen=new Set([ans]),out=[{v:ans,ok:1}];for(const[v,t]of o.ds||[]){if(v==null)continue;const s=String(v);if(/NaN|Infinity|null|undefined/.test(s)||seen.has(s))continue;seen.add(s);out.push({v:s,tag:t});if(out.length>=4)break}
 const fill=o.fill||(()=>{const n=Number(ans.replace('−','-'));return isFinite(n)?m(n+P([-1,1])*R(1,Math.max(3,Math.round(Math.abs(n)*.15)))):null});let k=0;while(out.length<4&&k++<80){const v=fill();if(v==null)break;const s=String(v);if(!seen.has(s)&&!/NaN|null/.test(s)){seen.add(s);out.push({v:s,tag:o.ft||'Calculation slip'})}}
-return{q:o.q,ans,ch:shuf(out)}}
+const ch=shuf(out);if(!BAG.length)BAG=shuf([0,1,2,3]);const want=BAG.pop(),at=ch.findIndex(c=>c.ok);[ch[at],ch[want]]=[ch[want],ch[at]];return{q:o.q,ans,ch}}
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -269,7 +279,7 @@ $('f-grade').innerHTML=GR.map(g=>`<option value="${g}">${g===5?'Grade 5':LV[g]+'
 function show(id){['start','test','rep'].forEach(x=>$(x).classList.toggle('hide',x!==id));window.scrollTo(0,0)}
 
 function newTest(){const start=+$('f-grade').value,depth=+$('f-depth').value;const queue=[];GR.filter(g=>g>=start).forEach(g=>{const ids=shuf(SK.filter(s=>s.g===g).map(s=>s.id));for(let r=0;r<depth;r++)ids.forEach(id=>queue.push({sid:id,kind:'climb'}))});
-S={name:$('f-name').value.trim()||'Student',start,depth,probeN:+$('f-probe').value,reN:+$('f-re').value,fb:$('f-fb').checked,queue,i:0,log:[],probed:{},seen:{},cur:null,phase:'climb',ceil:false,lastG:start,date:new Date().toLocaleString()};save();show('test');ask()}
+S={name:$('f-name').value.trim()||'Student',start,depth,probeN:+$('f-probe').value,fast:+$('f-fast').value,capped:{},reN:+$('f-re').value,fb:$('f-fb').checked,queue,i:0,log:[],probed:{},seen:{},cur:null,phase:'climb',ceil:false,lastG:start,date:new Date().toLocaleString()};save();show('test');ask()}
 
 function save(){if(S&&S.phase!=='done')LS.set('mathdx_cur',S)}
 
@@ -286,7 +296,7 @@ function ask(){
 function render(it){const sk=SKM[it.sid],c=S.cur;
   $('t-who').textContent=S.name;$('t-count').textContent=`· question ${S.log.length+1}`;
   $('t-banner').classList.add('hide');
-  $('t-topic').textContent=`${sk.n} · SOL ${sk.sol}`;$('t-q').innerHTML=c.q;
+  $('t-topic').textContent=`${sk.n} · SOL ${sk.sol}`;const cc=$('t-calc');cc.textContent=calcText(sk);cc.className='calc '+(CALC_NO.has(sk.id)?'no':'yes');$('t-q').innerHTML=c.q+(SIMP.has(sk.id)?'<div class="simp">Give your answer in simplest form.</div>':'');
   $('t-ch').innerHTML=c.ch.map((o,i)=>`<button data-i="${i}"><span>${i+1}</span><em style="font-style:normal"></em></button>`).join('')+`<button class="idk" data-i="-1">I don't know</button>`;
   [...$('t-ch').querySelectorAll('button[data-i] em')].forEach((e,i)=>e.textContent=c.ch[i].v);
   pick=null;$('t-sub').disabled=true;$('t-sub').parentElement.classList.remove('hide');try{document.activeElement&&document.activeElement.blur()}catch(e){}
@@ -297,12 +307,13 @@ function ladder(){const curG=S.queue[S.i]?SKM[S.queue[S.i].sid].g:null,maxDone=M
 function choose(i){if(locked)return;pick=i;$('t-ch').querySelectorAll('button[data-i]').forEach(b=>b.classList.toggle('sel',+b.dataset.i===i));$('t-sub').disabled=false}
 function answer(i){if(locked)return;locked=true;$('t-sub').disabled=true;$('t-ch').querySelectorAll('.sel').forEach(b=>b.classList.remove('sel'));const it=S.queue[S.i],sk=SKM[it.sid],c=S.cur,o=i>=0?c.ch[i]:null,ok=!!(o&&o.ok);
   S.log.push({sid:it.sid,g:sk.g,kind:it.kind,q:c.q.replace(/<sup>(.*?)<\/sup>/g,'^($1)'),ans:c.ans,given:o?o.v:"I don't know",ok,tag:ok?'':(o?o.tag:"Said I don't know"),ms:Date.now()-S.t0});
-  if(!ok&&it.kind==='climb'&&!S.probed[it.sid]){S.probed[it.sid]=1;const add=Array.from({length:S.probeN},()=>({sid:it.sid,kind:'probe'}));S.queue.splice(S.i+1,0,...add)}
+  if(!ok&&it.kind==='climb'&&!S.probed[it.sid]){S.probed[it.sid]=1;let pos=S.i+2;for(let k=0;k<S.probeN;k++){S.queue.splice(Math.min(pos,S.queue.length),0,{sid:it.sid,kind:'probe'});pos+=2}}
+  if(it.kind==='climb'&&S.fast&&!(S.capped||{})[sk.g]){const e=S.log.filter(x=>x.kind==='climb'&&x.g===sk.g);if(e.length>=S.fast&&e.filter(x=>x.ok).length/e.length>=.85){S.capped=S.capped||{};S.capped[sk.g]=1;S.queue=S.queue.filter((q,k)=>k<=S.i||!(q.kind==='climb'&&SKM[q.sid].g===sk.g))}}
   S.i++;S.cur=null;save();
   if(S.fb){const bs=$('t-ch').querySelectorAll('button[data-i]');bs.forEach(b=>{const k=+b.dataset.i;if(k>=0&&c.ch[k].ok)b.classList.add('right');if(k===i&&!ok)b.classList.add('wrong')});$('t-sub').parentElement.classList.add('hide');const f=$('t-fb');f.classList.remove('hide');f.innerHTML=`<span style="color:var(${ok?'--ok':'--red'})">${ok?'Correct':'Not quite. Answer: '+esc(c.ans)}</span><button class="pri" id="t-next">Next</button>`;$('t-next').onclick=ask;$('t-next').focus()}
   else{ladder();setTimeout(ask,120)}
 }
-function startRecheck(){const weak=[...new Set(S.log.filter(x=>!x.ok).map(x=>x.sid))];if(!weak.length)return finish();const add=[];weak.forEach(id=>{for(let k=0;k<S.reN;k++)add.push({sid:id,kind:'recheck'})});S.queue=S.queue.slice(0,S.i).concat(shuf(add));S.phase='recheck';ask()}
+function startRecheck(){const weak=[...new Set(S.log.filter(x=>!x.ok).map(x=>x.sid))];if(!weak.length)return finish();const add=[];weak.forEach(id=>{for(let k=0;k<S.reN;k++)add.push({sid:id,kind:'recheck'})});S.queue=S.queue.slice(0,S.i).concat(spread(add));S.phase='recheck';ask()}
 
 $('t-ch').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b&&!locked)choose(+b.dataset.i)});
 $('t-sub').addEventListener('click',()=>{if(pick!==null&&!locked)answer(pick)});
