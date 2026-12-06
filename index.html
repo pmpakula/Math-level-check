@@ -44,19 +44,20 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <!-- START -->
 <section id="start" class="wrap">
   <h1>Math level check</h1>
-  <p style="margin:-4px 0 8px;font-weight:600">Grade 5 through Precalculus, matched to FCPS courses and the Virginia 2023 Math SOL</p>
-  <p class="mute" style="max-width:62ch;margin:0 0 18px">Questions climb one FCPS course at a time: Grade 5, Math 6, Math 7, Math 8 (Pre-Algebra), Algebra 1, Geometry, Algebra 2, Precalculus. Each skill is tied to its SOL code. Students in honors or advanced math take these courses a year or two early, so judge the result by course, not grade. Every miss triggers follow-up questions on that same skill, then a re-check round at the end shows which problems stick. The report lists exactly what he needs help with and why answers went wrong.</p>
+  <p style="margin:-4px 0 8px;font-weight:600">Kindergarten through Precalculus, matched to FCPS courses and the Virginia 2023 Math SOL</p>
+  <p class="mute" style="max-width:62ch;margin:0 0 18px">Pick where to start and where to stop. Questions climb one level at a time: Kindergarten through Grade 5, then FCPS courses Math 6, Math 7, Math 8 (Pre-Algebra), Algebra 1, Geometry, Algebra 2, Precalculus. Each skill is tied to its SOL code. Students in honors or advanced math take these courses a year or two early, so judge the result by course, not grade. Every miss triggers follow-up questions on that same skill, then a re-check round at the end shows which problems stick. The report lists exactly what he needs help with and why answers went wrong.</p>
   <div class="paper" style="max-width:640px">
     <form id="setup" style="display:grid;gap:14px">
       <label>Student name<br><input id="f-name" value="" placeholder="Name" style="width:100%"></label>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">
         <label>Start at<br><select id="f-grade"></select></label>
         <label>Stop at<br><select id="f-end"></select></label>
-        <label>Questions per skill<br><select id="f-depth"><option value="3">3 (189 to start)</option><option value="5" selected>5 (315 to start)</option><option value="8">8 (504 to start)</option><option value="10">10 (630 to start)</option></select></label>
+        <label>Questions per skill<br><select id="f-depth"><option value="3">3</option><option value="5" selected>5</option><option value="8">8</option><option value="10">10</option></select></label>
         <label>Follow-ups after a miss<br><select id="f-probe"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></label>
         <label>Move on early when he is getting it<br><select id="f-fast"><option value="20" selected>After 20 questions (85%+ right)</option><option value="15">After 15 questions (85%+ right)</option><option value="25">After 25 questions (85%+ right)</option><option value="0">Off: ask every question</option></select></label>
         <label>Re-check questions per weak skill<br><select id="f-re"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></label>
       </div>
+      <p id="f-est" style="margin:0;font-size:15px;font-weight:600"></p>
       <p class="mute" style="margin:0;font-size:14px;font-weight:400">Every miss adds its follow-ups, and every weak skill gets its re-check questions at the end, so a student who struggles will see a lot more questions. No question repeats within a test. Each question says whether a calculator is allowed, following Virginia SOL test rules: grades 5–7 have no-calculator parts (basic computation here), grades 6–8 allow a scientific calculator on the rest, and Algebra 1 and up allow a graphing calculator.</p>
       <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="f-fb" style="width:22px;height:22px"> Show right/wrong after each answer (off gives a cleaner assessment)</label>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" type="submit">Start the test</button><button type="button" id="resume" class="hide">Resume unfinished test</button></div>
@@ -67,6 +68,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <style>
 input,select{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
 label{font-weight:600;font-size:15px}
+label select{width:100%}
 .hrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--edge);flex-wrap:wrap}
 </style>
 
@@ -356,7 +358,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let S=null,locked=false,pick=null;
 
-$('f-grade').innerHTML=GR.map(g=>`<option value="${g}"${g===5?' selected':''}>${LV[g]}</option>`).join('');$('f-end').innerHTML=GR.map(g=>`<option value="${g}"${g===12?' selected':''}>${LV[g]}</option>`).join('');
+$('f-grade').innerHTML=GR.map(g=>`<option value="${g}"${g===5?' selected':''}>${LV[g]}</option>`).join('');const est=()=>{let s=+$('f-grade').value,e=+$('f-end').value;if(e<s)[s,e]=[e,s];const lv=GR.filter(g=>g>=s&&g<=e),n=SK.filter(k=>lv.includes(k.g)).length,f=+$('f-fast').value,per=lv.map(g=>{const c=SK.filter(k=>k.g===g).length*(+$('f-depth').value);return f?Math.min(c,f):c}).reduce((a,b)=>a+b,0);$('f-est').textContent=`${LV[s]} to ${LV[e]}: ${n} skills, about ${per} questions if he gets them right (more with follow-ups).`};
+$('f-end').innerHTML=GR.map(g=>`<option value="${g}"${g===12?' selected':''}>${LV[g]}</option>`).join('');
 
 function show(id){['start','test','rep'].forEach(x=>$(x).classList.toggle('hide',x!==id));window.scrollTo(0,0)}
 
@@ -403,6 +406,7 @@ document.addEventListener('keydown',e=>{if($('test').classList.contains('hide')|
 $('m-go').onclick=()=>{$('modal').classList.add('hide');ask()};
 $('m-skip').onclick=()=>{$('modal').classList.add('hide');S.queue=S.queue.slice(0,S.i);startRecheck()};
 $('t-end').onclick=()=>{if(S.log.length)finish();else{LS.del('mathdx_cur');show('start')}};
+['f-grade','f-end','f-depth','f-fast'].forEach(id=>$(id).addEventListener('change',est));est();
 $('setup').addEventListener('submit',e=>{e.preventDefault();newTest()});
 $('resume').onclick=()=>{S=LS.get('mathdx_cur');if(S){show('test');ask()}};
 
