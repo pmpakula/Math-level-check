@@ -331,7 +331,8 @@ function cueScore(vs,T,D){let sc=0;const a=0;
  const nv=vs.map(valOf);if(nv.every(x=>x!==null)){const rank=nv.filter(x=>x<nv[a]).length;sc+=Math.abs(rank-T.rank)*1.6}
  const ed=[0,1,2,3].map(i=>[0,1,2,3].reduce((s2,j)=>s2+D(i,j),0)),me=Math.min(...ed),isC=ed[a]===me&&ed.filter(x=>x===me).length===1;sc+=T.look?(isC?0:2):(isC?2:0);
  return sc}
-function build(sk,o0){const o=o0||sk.gen(),ans=String(o.ans),av=valOf(ans),seen=new Set([ans]),ft=o.ft||'Calculation slip';
+const CLOSED=new Set(['kcomp','eo2','frac3','dec4','fact4']);
+function build(sk,o0){const o=o0||sk.gen();if(CLOSED.has(sk.id)){o.fill=()=>null;o.pool=[]}const ans=String(o.ans),av=valOf(ans),seen=new Set([ans]),ft=o.ft||'Calculation slip';
  const fresh=s=>{if(s==null)return false;s=String(s);if(/NaN|Infinity|null|undefined/.test(s)||seen.has(s))return false;const v=valOf(s);if(av!==null&&v!==null&&Math.abs(v-av)<1e-9)return false;return true};
  const add=(v,tag,kind,arr)=>{if(fresh(v)){seen.add(String(v));arr.push({v:String(v),tag,kind})}};
  const base=[],extra=[];for(const[v,t]of o.ds||[])add(v,t,'b',base);
