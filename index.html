@@ -51,10 +51,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       <label>Student name<br><input id="f-name" value="" placeholder="Name" style="width:100%"></label>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">
         <label>Start at grade<br><select id="f-grade"></select></label>
-        <label>Questions per skill<br><select id="f-depth"><option value="5" selected>5 (315 to start)</option><option value="8">8 (504 to start)</option><option value="10">10 (630 to start)</option></select></label>
-        <label>Follow-ups after a miss<br><select id="f-probe"><option selected>5</option><option>8</option><option>10</option></select></label>
+        <label>Questions per skill<br><select id="f-depth"><option value="3">3 (189 to start)</option><option value="5" selected>5 (315 to start)</option><option value="8">8 (504 to start)</option><option value="10">10 (630 to start)</option></select></label>
+        <label>Follow-ups after a miss<br><select id="f-probe"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></label>
         <label>Move on early when he is getting it<br><select id="f-fast"><option value="20" selected>After 20 questions (85%+ right)</option><option value="15">After 15 questions (85%+ right)</option><option value="25">After 25 questions (85%+ right)</option><option value="0">Off: ask every question</option></select></label>
-        <label>Re-check questions per weak skill<br><select id="f-re"><option selected>5</option><option>8</option><option>10</option></select></label>
+        <label>Re-check questions per weak skill<br><select id="f-re"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></label>
       </div>
       <p class="mute" style="margin:0;font-size:14px;font-weight:400">Every miss adds its follow-ups, and every weak skill gets its re-check questions at the end, so a student who struggles will see a lot more questions. No question repeats within a test. Each question says whether a calculator is allowed, following Virginia SOL test rules: grades 5–7 have no-calculator parts (basic computation here), grades 6–8 allow a scientific calculator on the rest, and Algebra 1 and up allow a graphing calculator.</p>
       <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="f-fb" style="width:22px;height:22px"> Show right/wrong after each answer (off gives a cleaner assessment)</label>
