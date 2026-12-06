@@ -104,6 +104,7 @@ label{font-weight:600;font-size:15px}
 
 <!-- REPORT -->
 <section id="rep" class="wrap hide">
+  <div id="r-shared" class="hide" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--soft);border:1.5px solid var(--edge);border-radius:10px;padding:10px 14px;margin-bottom:16px"><span>Shared report, opened from a link.</span><button id="r-save">Save to past results on this device</button></div>
   <div id="r-head"></div>
   <div class="figs" id="r-figs"></div>
   <h2>Course by course</h2>
@@ -115,8 +116,9 @@ label{font-weight:600;font-size:15px}
   <div id="r-mis"></div>
   <div id="r-speed"></div>
   <details style="margin-top:24px"><summary style="cursor:pointer;font-weight:600">Every question and answer</summary><div class="scroll"><table id="r-log"></table></div></details>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><button class="pri" id="r-copy">Copy report text</button><button id="r-csv">Copy all answers as CSV</button><button id="r-new">New test</button></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><button class="pri" id="r-share">Copy share link</button><button id="r-copy">Copy report text</button><button id="r-csv">Copy all answers as CSV</button><button id="r-new">New test</button></div>
   <p id="r-msg" class="mute" style="font-size:14px"></p>
+  <textarea id="r-link" class="hide" readonly rows="3" style="width:100%;font:13px/1.4 monospace;padding:8px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);color:var(--ink)"></textarea>
 </section>
 <style>
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:18px 0}
@@ -306,8 +308,8 @@ function analyse(log,start){const st={};SK.forEach(s=>{const e=log.filter(x=>x.s
 
 function finish(){S.phase='done';LS.del('mathdx_cur');const{st,level}=analyse(S.log,S.start);const H=LS.get('mathdx_hist')||[];H.unshift({name:S.name,date:S.date,start:S.start,level,log:S.log});LS.set('mathdx_hist',H.slice(0,15));report(S.name,S.date,S.start,S.log);}
 
-let REPORT_TXT='',REPORT_CSV='';
-function report(name,date,start,log){const{st,level}=analyse(log,start);show('rep');
+let REPORT_TXT='',REPORT_CSV='',CUR=null;
+function report(name,date,start,log,shared){const{st,level}=analyse(log,start);show('rep');CUR={name,date,start,log};$('r-shared').classList.toggle('hide',!shared);$('r-link').classList.add('hide');$('r-msg').textContent='';
   const tot=log.length,ok=log.filter(x=>x.ok).length,gaps=SK.filter(s=>st[s.id].status==='gap'),shaky=SK.filter(s=>st[s.id].status==='shaky'),still=SK.filter(s=>st[s.id].reN&&st[s.id].reAcc<.5);
   const lvl=level==null?`below the ${LV[start]} level`:level===12&&!gaps.length&&!shaky.length?'the Precalculus level, solid throughout':`the ${LV[level]} level`;
   $('r-head').innerHTML=`<p class="mute" style="margin:0 0 6px">${esc(name)} · ${esc(date)}</p><h1>${esc(name)} is working at ${lvl}</h1><p style="max-width:65ch;margin:0">${gaps.length?`${gaps.length} real gap${gaps.length>1?'s':''}, starting with <strong>${esc(gaps[0].n)}</strong> (${LV[gaps[0].g]}, SOL ${gaps[0].sol}).`:'No consistent gaps found.'} ${still.length?`${still.length} skill${still.length>1?'s are':' is'} still failing on the re-check.`:''}</p>`;
@@ -327,13 +329,23 @@ function report(name,date,start,log){const{st,level}=analyse(log,start);show('re
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);$('r-msg').textContent=msg}catch(e){$('r-msg').textContent='Copy was blocked here. Select the text in the table instead.'}}
 $('r-copy').onclick=()=>copy(REPORT_TXT,'Report copied. Paste it into an email or doc.');
 $('r-csv').onclick=()=>copy(REPORT_CSV,'CSV copied. Paste into Excel or Sheets.');
-$('r-new').onclick=()=>{S=null;boot()};
+$('r-new').onclick=()=>{S=null;try{if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}boot()};
+const BASE='https://pmpakula.github.io/Math-level-check/';
+const b64u=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const t=atob(s),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);return b};
+async function pipe(bytes,stream){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer())}
+async function encodeReport(r){const raw=new TextEncoder().encode(JSON.stringify({v:1,n:r.name,d:r.date,s:r.start,l:r.log.map(x=>[x.sid,x.kind[0],x.ok?1:0,x.given,x.ans,x.q,x.tag,Math.round(x.ms/100)])}));if(typeof CompressionStream!=='undefined'){try{return'z'+b64u(await pipe(raw,new CompressionStream('deflate-raw')))}catch(e){}}return'u'+b64u(raw)}
+async function decodeReport(s){const b=ub64(s.slice(1)),raw=s[0]==='z'?await pipe(b,new DecompressionStream('deflate-raw')):b,o=JSON.parse(new TextDecoder().decode(raw)),K={c:'climb',p:'probe',r:'recheck'};const log=(Array.isArray(o.l)?o.l:[]).filter(e=>Array.isArray(e)&&SKM[e[0]]&&K[e[1]]).map(e=>({sid:e[0],g:SKM[e[0]].g,kind:K[e[1]],ok:!!e[2],given:String(e[3]),ans:String(e[4]),q:String(e[5]),tag:String(e[6]||''),ms:(+e[7]||0)*100}));if(!log.length)throw new Error('empty');return{name:String(o.n||'Student').slice(0,60),date:String(o.d||'').slice(0,40),start:GR.includes(+o.s)?+o.s:5,log}}
+$('r-share').onclick=async()=>{const t=$('r-msg'),ta=$('r-link');t.textContent='Building the link…';let link;try{link=BASE+'#r='+await encodeReport(CUR)}catch(e){t.textContent='Could not build the link on this browser. Use Copy report text instead.';return}ta.value=link;ta.classList.remove('hide');const kb=Math.max(1,Math.round(link.length/1024));try{await navigator.clipboard.writeText(link);t.textContent=`Share link copied (${kb} KB). Text or email it; it opens this report on any device.`}catch(e){t.textContent=`Copy was blocked here. Select the link below (${kb} KB) and copy it.`;ta.focus();ta.select()}};
+$('r-save').onclick=()=>{if(!CUR)return;const{level}=analyse(CUR.log,CUR.start),H=LS.get('mathdx_hist')||[];H.unshift({name:CUR.name,date:CUR.date,start:CUR.start,level,log:CUR.log});LS.set('mathdx_hist',H.slice(0,15));$('r-shared').classList.add('hide');$('r-msg').textContent='Saved to past results on this device.'};
+async function openShared(){const hs=location.hash;if(!hs.startsWith('#r='))return;try{const r=await decodeReport(hs.slice(3));report(r.name,r.date,r.start,r.log,true)}catch(e){boot();$('hist').insertAdjacentHTML('afterbegin','<p style="color:var(--red);font-weight:600">That results link is incomplete or damaged. Ask for it to be copied again.</p>')}}
 
 function boot(){show('start');$('resume').classList.toggle('hide',!LS.get('mathdx_cur'));const H=LS.get('mathdx_hist')||[];$('hist').innerHTML=H.length?`<h2>Past results</h2>`+H.map((h,i)=>`<div class="hrow"><span><strong>${esc(h.name)}</strong> <span class="mute">${esc(h.date)} · ${h.log.length} questions · level ${h.level==null?'below '+LV[h.start]:LV[h.level]}</span></span><button data-h="${i}">View report</button></div>`).join(''):'';}
-$('hist').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b)return;const h=(LS.get('mathdx_hist')||[])[+b.dataset.h];if(h)report(h.name,h.date,h.start,h.log)});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b)return;const h=(LS.get('mathdx_hist')||[])[+b.dataset.h];if(h)report(h.name,h.date,h.start,h.log,false)});
 
 window.claude?.hot?.snapshot?.(()=>({S}));
-const start=d=>{if(d&&d.S&&d.S.phase&&d.S.phase!=='done'){S=d.S;show('test');ask()}else boot()};
+const start=d=>{if(d&&d.S&&d.S.phase&&d.S.phase!=='done'){S=d.S;show('test');ask()}else{boot();openShared()}};
+window.addEventListener('hashchange',openShared);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
