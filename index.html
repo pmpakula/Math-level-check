@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math level check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, calm and exact
+   IDEA a graded exam booklet on graph paper, marked in red pen
+   PICTURE the live question card on graph paper, with a grade ladder 5 to 12 that fills as he climbs
+   COLOUR white paper, ink navy, graph blue #2b59c3, red pen #d62839, pencil yellow #f2c14e
+   TYPE Lexend throughout, weights for hierarchy
+   LAYOUT ladder strip on top, question card full width; report: finding title, ladder bars, then help list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1424);--ink:light-dark(#17203a,#e8ecf7);--mute:light-dark(#5a6482,#9aa5c4);--blue:light-dark(#2b59c3,#7d9cf0);--grid:light-dark(#e3eafa,#1a2440);--card:light-dark(#fff,#131b30);--edge:light-dark(#c9d4ef,#2c3a60);--red:light-dark(#d62839,#ff6b78);--ok:light-dark(#1f8a4c,#5fd394);--yel:light-dark(#f2c14e,#e0b03c);--soft:light-dark(#f3f6fd,#18213a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;margin:32px 0 10px;letter-spacing:-.01em}
+.mute{color:var(--mute)}
+button{font:inherit;cursor:pointer;border-radius:10px;min-height:44px;padding:10px 18px;border:1.5px solid var(--edge);background:var(--card);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.ladder{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:14px 0 18px}
+.rung{border:1.5px solid var(--edge);border-radius:8px;padding:6px 4px;text-align:center;font-size:13px;background:var(--card);position:relative;overflow:hidden}
+.rung b{display:block;font-size:17px}
+.rung .fill{position:absolute;left:0;bottom:0;height:5px;background:var(--blue)}
+.rung.cur{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+.rung.bad .fill{background:var(--red)}
+.paper{background-color:var(--card);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border:1.5px solid var(--edge);border-radius:14px;padding:clamp(18px,4vw,36px);position:relative}
+</style>
+
+<!-- START -->
+<section id="start" class="wrap">
+  <h1>Math level check</h1>
+  <p style="margin:-4px 0 8px;font-weight:600">Grade 5 to 12</p>
+  <p class="mute" style="max-width:62ch;margin:0 0 18px">Questions climb a grade at a time. Every miss triggers follow-up questions on that same skill, then a re-check round at the end shows which problems stick. The report lists exactly what he needs help with and why answers went wrong.</p>
+  <div class="paper" style="max-width:640px">
+    <form id="setup" style="display:grid;gap:14px">
+      <label>Student name<br><input id="f-name" value="" placeholder="Name" style="width:100%"></label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">
+        <label>Start at grade<br><select id="f-grade"></select></label>
+        <label>Questions per skill<br><select id="f-depth"><option value="1">1 (about 60–90 total)</option><option value="2">2 (about 110–150 total)</option></select></label>
+        <label>Follow-ups after a miss<br><select id="f-probe"><option>2</option><option selected>3</option><option>4</option></select></label>
+        <label>Re-check questions per weak skill<br><select id="f-re"><option>2</option><option selected>3</option><option>4</option></select></label>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="f-fb" style="width:22px;height:22px"> Show right/wrong after each answer (off gives a cleaner assessment)</label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" type="submit">Start the test</button><button type="button" id="resume" class="hide">Resume unfinished test</button></div>
+    </form>
+  </div>
+  <div id="hist"></div>
+</section>
+<style>
+input,select{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
+label{font-weight:600;font-size:15px}
+.hrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--edge);flex-wrap:wrap}
+</style>
+
+<!-- TEST -->
+<section id="test" class="wrap hide">
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+    <div><strong id="t-who"></strong> <span class="mute" id="t-count"></span></div>
+    <button id="t-end">End and see results</button>
+  </div>
+  <div class="ladder" id="t-ladder"></div>
+  <div class="paper">
+    <div id="t-banner" class="banner hide"></div>
+    <div class="mute" id="t-topic" style="font-size:14px"></div>
+    <div id="t-q" class="q"></div>
+    <div id="t-ch" class="ch"></div>
+    <div id="t-fb" class="fbk hide"></div>
+  </div>
+  <p class="mute" style="font-size:13px">Keys 1–4 pick an answer, 5 is “I don't know”, Enter goes on.</p>
+</section>
+<style>
+.q{font-size:clamp(22px,3.6vw,32px);font-weight:600;margin:8px 0 22px;line-height:1.3;overflow-wrap:anywhere}
+.q sup{font-size:.6em}
+.ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ch button{text-align:left;font-size:19px;padding:14px 16px;display:flex;gap:12px;align-items:center;background:var(--card)}
+.ch button span{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--edge);display:grid;place-items:center;font-size:14px;color:var(--mute)}
+.ch button:hover{border-color:var(--blue)}
+.ch .idk{grid-column:1/-1;font-size:16px;color:var(--mute)}
+.ch .right{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
+.ch .wrong{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.banner{background:var(--yel);color:#2a2000;border-radius:8px;padding:6px 12px;font-size:14px;font-weight:600;display:inline-block;margin-bottom:8px}
+.fbk{margin-top:16px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;font-weight:600}
+@media(max-width:560px){.ch{grid-template-columns:minmax(0,1fr)}.ladder{gap:3px}.rung{font-size:11px;padding:4px 2px}.rung b{font-size:14px}}
+.modal{position:fixed;inset:0;background:rgba(10,15,30,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.modal>div{background:var(--card);border-radius:14px;padding:24px;max-width:480px;border:1.5px solid var(--edge)}
+</style>
+<div id="modal" class="modal hide"><div><h2 style="margin-top:0">He's hitting a wall</h2><p id="m-txt"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" id="m-go">Keep climbing</button><button id="m-skip">Skip to the re-check</button></div></div></div>
+
+<!-- REPORT -->
+<section id="rep" class="wrap hide">
+  <div id="r-head"></div>
+  <div class="figs" id="r-figs"></div>
+  <h2>Grade by grade</h2>
+  <p class="mute" style="margin:0 0 10px;font-size:14px">Bar is accuracy across every question at that grade. Chips are skills: <i class="ck s-solid">solid</i> <i class="ck s-slip">slip, recovered</i> <i class="ck s-shaky">shaky</i> <i class="ck s-gap">gap</i> <i class="ck s-nr">not reached</i></p>
+  <div id="r-ladder"></div>
+  <h2>Where he needs help, in order</h2>
+  <div id="r-help"></div>
+  <h2>Why answers went wrong</h2>
+  <div id="r-mis"></div>
+  <div id="r-speed"></div>
+  <details style="margin-top:24px"><summary style="cursor:pointer;font-weight:600">Every question and answer</summary><div class="scroll"><table id="r-log"></table></div></details>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><button class="pri" id="r-copy">Copy report text</button><button id="r-csv">Copy all answers as CSV</button><button id="r-new">New test</button></div>
+  <p id="r-msg" class="mute" style="font-size:14px"></p>
+</section>
+<style>
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:18px 0}
+.fig{border:1.5px solid var(--edge);border-radius:12px;padding:12px 14px;background:var(--soft)}
+.fig b{display:block;font-size:clamp(26px,4vw,34px);line-height:1.1}
+.fig span{font-size:13px;color:var(--mute)}
+.gr{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--edge)}
+.bar{height:14px;background:var(--soft);border-radius:7px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;background:var(--blue)}
+.bar i.lo{background:var(--red)}.bar i.md{background:var(--yel)}
+.ck{display:inline-block;font-style:normal;font-size:13px;padding:2px 8px;border-radius:20px;margin:2px 4px 2px 0;border:1.5px solid transparent;white-space:nowrap}
+.s-solid{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:var(--ok)}
+.s-slip{background:color-mix(in srgb,var(--blue) 15%,transparent);border-color:var(--blue)}
+.s-shaky{background:color-mix(in srgb,var(--yel) 30%,transparent);border-color:var(--yel)}
+.s-gap{background:color-mix(in srgb,var(--red) 18%,transparent);border-color:var(--red)}
+.s-nr{border-color:var(--edge);color:var(--mute)}
+.hc{border-left:5px solid var(--red);background:var(--soft);border-radius:8px;padding:12px 16px;margin-bottom:10px}
+.hc.sh{border-left-color:var(--yel)}
+.hc h3{margin:0 0 4px;font-size:17px}
+.hc p{margin:4px 0;font-size:15px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:10px;padding:8px 0;border-bottom:1px solid var(--edge);font-size:15px}
+.mrow b{text-align:right}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--edge);vertical-align:top}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+</style>
+
+<script>
+{
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const P=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+const m=n=>n<0?'−'+(-n):String(n===0?0:n);
+const num=x=>m(Math.round(x*1e4)/1e4);
+const fr=(n,d)=>{if(d===0)return null;if(d<0){n=-n;d=-d}const g=gcd(n,d);n/=g;d/=g;return d===1?m(n):m(n)+'/'+d};
+const sup=n=>String(n).split('').map(c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
+const sub=n=>String(n).split('').map(c=>'₀₁₂₃₄₅₆₇₈₉'[c]).join('');
+const nz=(a,b)=>{let v=0;while(!v)v=R(a,b);return v};
+function poly(t){const mp={};t.forEach(([c,e])=>mp[e]=(mp[e]||0)+c);const es=Object.keys(mp).map(Number).sort((a,b)=>b-a);let s='';for(const e of es){const c=mp[e];if(!c)continue;const a=Math.abs(c);let x=(a===1&&e>0)?'':String(a);if(e===1)x+='x';else if(e>1)x+='x'+sup(e);s+=s===''?(c<0?'−':'')+x:(c<0?' − ':' + ')+x}return s||'0'}
+const fac=p=>p>=0?`(x + ${p})`:`(x − ${-p})`;
+const F2=(p,q)=>{const[a,b]=[p,q].sort((x,y)=>y-x);return fac(a)+fac(b)};
+const pm=(n)=>n<0?` − ${-n}`:` + ${n}`;
+const cx=(re,im)=>{let s=re?m(re):'';if(im){const a=Math.abs(im),t=(a===1?'':a)+'i';s=s===''?(im<0?'−':'')+t:s+(im<0?' − ':' + ')+t}return s||'0'};
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const rf=(n,d)=>{const g=gcd(n,d);n/=g;d/=g;return (n===1?'':n)+'π'+(d===1?'':'/'+d)};
+const lg=b=>b===10?'log':'log'+sub(b);
+
+const SK=[
+// grade 5
+{id:'mul',g:5,n:'Multi-digit multiplication',tip:'Practice the standard algorithm with the second row shifted one place (the placeholder zero), and estimate first to catch answers that are 10× off.',gen(){const a=R(23,98),b=R(12,49),A=a*b;return{q:`${a} × ${b} = ?`,ans:A,ds:[[a*(b%10)+a*Math.floor(b/10),'Forgot to shift the tens row (place value)'],[A+10,'Carrying error'],[A-10,'Carrying error'],[A+100,'Carrying error']]}}},
+{id:'div',g:5,n:'Long division',tip:'Work divide, multiply, subtract, bring down, one step at a time; when a step does not divide, write a 0 in the quotient.',gen(){const q=R(1,9)*100+R(1,9),d=R(3,9);return{q:`${q*d} ÷ ${d} = ?`,ans:q,ds:[[Math.floor(q/100)*10+q%10,'Skipped a zero in the quotient'],[q+10,'Subtraction slip during long division'],[q-10,'Subtraction slip during long division'],[q+1,'Subtraction slip during long division']]}}},
+{id:'fadd',g:5,n:'Adding fractions',tip:'Find a common denominator, rescale both numerators, then add only the numerators. Fraction strips or area models help.',gen(){let b=R(2,9),d=R(2,9);while(d===b)d=R(2,9);const a=R(1,b-1),c=R(1,d-1);return{q:`${a}/${b} + ${c}/${d} = ?`,ans:fr(a*d+c*b,b*d),ds:[[fr(a+c,b+d),'Added numerators and denominators straight across'],[fr(a+c,b*d),'Common denominator, but numerators not rescaled'],[fr(a*c,b*d),'Multiplied instead of added']],fill:()=>fr(R(1,30),b*d)}}},
+{id:'fmul',g:5,n:'Multiplying and dividing fractions',tip:'Multiply: top × top, bottom × bottom. Divide: keep, change, flip the second fraction, then multiply.',gen(){const b=R(2,9),d=R(2,9),a=R(1,b-1)||1,c=R(1,Math.max(1,d-1));if(Math.random()<.5)return{q:`${a}/${b} × ${c}/${d} = ?`,ans:fr(a*c,b*d),ds:[[fr(a*d,b*c),'Cross-multiplied (confused with dividing)'],[fr(a+c,b+d),'Added instead of multiplied'],[fr(a*c,b+d),'Multiplied tops but added bottoms']],fill:()=>fr(R(1,20),R(2,40))};return{q:`${a}/${b} ÷ ${c}/${d} = ?`,ans:fr(a*d,b*c),ds:[[fr(a*c,b*d),"Didn't flip the second fraction (keep, change, flip)"],[fr(b*c,a*d),'Flipped the wrong fraction'],[fr(a+c,b+d),'Added instead of dividing']],fill:()=>fr(R(1,30),R(2,30))}}},
+{id:'dec',g:5,n:'Multiplying decimals',tip:'Multiply as whole numbers, then count the total decimal places in both factors. Estimate to check (3.4 × 0.6 is about 2).',gen(){let A=R(11,99);while(A%10===0)A=R(11,99);const B=R(2,9);return{q:`${A/10} × ${B/10} = ?`,ans:num(A*B/100),ds:[[num(A*B/10),'Misplaced the decimal point'],[num(A*B/1000),'Misplaced the decimal point'],[num(A/10+B/10),'Added instead of multiplied']],fill:()=>num((A*B+R(1,9))/100)}}},
+{id:'ops',g:5,n:'Order of operations',tip:'Parentheses, exponents, then multiply/divide left to right, then add/subtract left to right. Underline the step done first.',gen(){const a=R(2,12),b=R(2,9),c=R(2,9),d=R(1,9);return{q:`${a} + ${b} × ${c} − ${d} = ?`,ans:a+b*c-d,ds:[[(a+b)*c-d,'Worked left to right, ignoring order of operations'],[a+b*(c-d),'Subtracted before multiplying'],[a+b+c-d,'Added instead of multiplied']]}}},
+// grade 6
+{id:'rate',g:6,n:'Unit rates',tip:'Find the price of one first (divide), then scale up (multiply). Use a ratio table.',gen(){const u=R(2,9),x=R(3,6),z=R(7,12),y=u*x;return{q:`${x} notebooks cost $${y}. At the same price, how much do ${z} notebooks cost?`,ans:'$'+u*z,ds:[['$'+y*z,'Multiplied the total by the count (skipped the unit rate)'],['$'+(y+z-x),'Added the difference instead of scaling'],['$'+u,'Stopped at the price of one']],fill:()=>'$'+(u*z+P([-1,1])*R(1,6))}}},
+{id:'pct',g:6,n:'Percent of a number',tip:'Percent means per 100: 25% of 80 is 0.25 × 80. Benchmarks (10%, 50%, 25%) build intuition.',gen(){let p,n;do{p=P([10,20,25,30,40,60,75]);n=P([40,60,80,120,160,200,240])}while(p*n%100);const A=p*n/100;return{q:`What is ${p}% of ${n}?`,ans:A,ds:[[p*n/10,'Moved the decimal one place instead of two'],[n-A,'Found the remaining part, not the percent'],[p+n,'Combined the numbers without a method']]}}},
+{id:'int',g:6,n:'Negative numbers',tip:'Number line for adding and subtracting; subtracting a negative means add. Same signs multiply to positive.',gen(){const a=R(2,12),b=R(2,12),v=R(1,4);if(v===1)return{q:`${a} − (${m(-b)}) = ?`,ans:m(a+b),ds:[[m(a-b),'Subtracting a negative: forgot it becomes adding'],[m(-(a+b)),'Sign error with negatives']],ft:'Sign error with negatives'};if(v===2)return{q:`${m(-a)} + ${b} = ?`,ans:m(b-a),ds:[[m(-(a+b)),'Added the sizes and kept the negative'],[m(a-b),'Sign error with negatives']],ft:'Sign error with negatives'};if(v===3)return{q:`(${m(-a)}) × (${m(-b)}) = ?`,ans:m(a*b),ds:[[m(-a*b),'Negative × negative should be positive'],[m(-(a+b)),'Added instead of multiplied']],ft:'Sign error with negatives'};return{q:`${m(-a)} − ${b} = ?`,ans:m(-(a+b)),ds:[[m(b-a),'Sign error with negatives'],[m(a+b),'Dropped the negative sign']],ft:'Sign error with negatives'}}},
+{id:'one',g:6,n:'One-step equations',tip:'Undo the operation with its inverse, doing the same to both sides. Check by substituting back.',gen(){const a=R(2,9),k=R(2,12),v=R(1,3);if(v===1)return{q:`Solve for x: ${a}x = ${a*k}`,ans:k,ds:[[a*k-a,'Subtracted instead of divided'],[a*a*k,'Used the same operation instead of the inverse']],ft:'Inverse operation error'};if(v===2)return{q:`Solve for x: x ÷ ${a} = ${k}`,ans:a*k,ds:[[fr(k,a),'Divided again instead of multiplying'],[k+a,'Added instead of multiplied']],ft:'Inverse operation error'};return{q:`Solve for x: x − ${a} = ${k}`,ans:k+a,ds:[[k-a,'Subtracted again instead of adding'],[k*a,'Multiplied instead of added']],ft:'Inverse operation error'}}},
+{id:'exp',g:6,n:'Exponents',tip:'An exponent counts how many times the base is multiplied by itself: 3⁴ = 3·3·3·3, not 3·4.',gen(){const a=R(2,5),n=R(3,4);return{q:`${a}${sup(n)} = ?`,ans:a**n,ds:[[a*n,'Multiplied base × exponent'],[a**(n-1),'Multiplied one time too few'],[a+n,'Added base and exponent']]}}},
+{id:'tri',g:6,n:'Area of a triangle',tip:'Area = ½ × base × height. Show how a triangle is half a rectangle.',gen(){const b=2*R(2,10),h=R(3,15);return{q:`A triangle has base ${b} cm and height ${h} cm. What is its area?`,ans:b*h/2+' cm²',ds:[[b*h+' cm²','Forgot to divide by 2'],[(b+h)+' cm²','Added instead of multiplied'],[b*h/4+' cm²','Halved twice']],fill:()=>(b*h/2+R(1,9))+' cm²'}}},
+// grade 7
+{id:'two',g:7,n:'Two-step equations',tip:'Undo addition/subtraction first, then multiplication/division. Write each step on its own line.',gen(){const a=R(2,9),x=nz(-6,12),b=nz(-15,15),c=a*x+b;return{q:`Solve: ${poly([[a,1],[b,0]])} = ${m(c)}`,ans:m(x),ds:[[fr(c+b,a),'Undid the constant with the wrong operation'],[fr(c-b*a,a),'Divided only part of the equation'],[m((c-b)*a),'Multiplied instead of divided']]}}},
+{id:'prop',g:7,n:'Proportions',tip:'Find the scale factor between matching parts, or cross-multiply: a/b = x/c → x = a·c ÷ b.',gen(){const b=R(2,9),k=R(2,6),c=b*k,a=R(1,12);return{q:`${a}/${b} = x/${c}. Solve for x.`,ans:a*k,ds:[[fr(b*c,a),'Cross-multiplied the wrong pair'],[a+c-b,'Added the difference instead of scaling'],[fr(a*b,c),'Set up the ratio upside down']]}}},
+{id:'circ',g:7,n:'Circles',tip:'Area = πr², circumference = 2πr. Know which uses the radius squared; halve a diameter first.',gen(){const r=R(3,9);if(Math.random()<.5)return{q:`Area of a circle with radius ${r}, in terms of π?`,ans:r*r+'π',ds:[[2*r+'π','Used the circumference formula (2πr)'],[4*r*r+'π','Used the diameter instead of the radius'],[r+'π','Forgot to square the radius']],fill:()=>R(2,90)+'π'};return{q:`Circumference of a circle with radius ${r}, in terms of π?`,ans:2*r+'π',ds:[[r*r+'π','Used the area formula (πr²)'],[r+'π','Left out the 2'],[4*r+'π','Doubled twice']],fill:()=>R(2,40)+'π'}}},
+{id:'like',g:7,n:'Simplifying expressions',tip:'Distribute to every term inside the parentheses, then combine x-terms and constants separately, carrying each sign.',gen(){const a=R(2,6),b=R(1,9),c=nz(-5,5),d=nz(-9,9);const q=`${a}(x + ${b})${c<0?' − ':' + '}${Math.abs(c)===1?'':Math.abs(c)}x${pm(d)}`;return{q:`Simplify: ${q}`,ans:poly([[a+c,1],[a*b+d,0]]),ds:[[poly([[a+c,1],[b+d,0]]),'Distributed only to the first term inside the parentheses'],[poly([[a-c,1],[a*b+d,0]]),'Sign error combining like terms'],[poly([[a+c,1],[a*b-d,0]]),'Sign error combining like terms']],fill:()=>poly([[a+c,1],[a*b+d+nz(-4,4),0]])}}},
+{id:'prob',g:7,n:'Basic probability',tip:'Probability = favorable ÷ total. Count every outcome in the denominator.',gen(){const r=R(2,8),b=R(2,8),g=R(1,6),T=r+b+g;return{q:`A bag has ${r} red, ${b} blue and ${g} green marbles. What is the probability of drawing red?`,ans:fr(r,T),ds:[[fr(r,b+g),'Compared part to the other part instead of to the whole'],['1/3','Assumed each color is equally likely'],[fr(1,r),'Inverted the count']],fill:()=>fr(R(1,T-1),T)}}},
+{id:'chg',g:7,n:'Percent change',tip:'Percent change = (new − original) ÷ original × 100. Always divide by where you started.',gen(){let A,p,up,B;do{A=P([20,25,40,50,80,200]);p=P([10,20,25,50,75]);up=Math.random()<.5;B=A*(1+(up?p:-p)/100)}while(!Number.isInteger(B));const w=up?'increase':'decrease',o=up?'decrease':'increase';return{q:`A price goes from $${A} to $${B}. What is the percent change?`,ans:`${p}% ${w}`,ds:[[`${num(Math.abs(B-A)/B*100)}% ${w}`,'Divided by the new value instead of the original'],[`${Math.abs(B-A)}% ${w}`,'Used the dollar difference as the percent'],[`${p}% ${o}`,'Got the direction wrong']],fill:()=>`${R(5,90)}% ${w}`}}},
+// grade 8
+{id:'slope',g:8,n:'Slope',tip:'Slope = rise over run = (y₂ − y₁) ÷ (x₂ − x₁). Subtract in the same order top and bottom.',gen(){let x1=R(-6,6),x2=R(-6,6);while(x2===x1)x2=R(-6,6);const y1=R(-6,8);let y2=R(-6,8);while(y2===y1)y2=R(-6,8);const dy=y2-y1,dx=x2-x1;return{q:`Slope of the line through (${m(x1)}, ${m(y1)}) and (${m(x2)}, ${m(y2)})?`,ans:fr(dy,dx),ds:[[fr(dx,dy),'Run over rise (flipped)'],[fr(-dy,dx),'Subtracted in opposite orders (sign error)'],[x1+x2?fr(dy,x1+x2):null,'Added x-values instead of subtracting']],fill:()=>fr(nz(-9,9),R(1,6))}}},
+{id:'pyth',g:8,n:'Pythagorean theorem',tip:'a² + b² = c², with c the longest side. To find a leg, subtract squares: b = √(c² − a²).',gen(){const t=P([[3,4,5],[5,12,13],[8,15,17],[6,8,10]]),k=t[0]===3?R(1,3):1,[a,b,c]=t.map(v=>v*k);if(Math.random()<.5)return{q:`A right triangle has legs ${a} and ${b}. How long is the hypotenuse?`,ans:c,ds:[[a+b,'Added the legs'],[a*a+b*b,'Forgot the square root'],[b-a+c,'Guessed from side lengths']]};return{q:`A right triangle has hypotenuse ${c} and one leg ${a}. How long is the other leg?`,ans:b,ds:[[`√${c*c+a*a}`,'Added the squares when finding a leg (should subtract)'],[c-a,'Subtracted side lengths directly'],[c*c-a*a,'Forgot the square root']]}}},
+{id:'sci',g:8,n:'Scientific notation',tip:'Multiply the front numbers, add the powers of ten, then adjust so the front number is between 1 and 10.',gen(){const a=P([1.5,2,2.5,3]),b=P([2,3]),p=R(2,8),q=R(3,8);return{q:`(${a} × 10${sup(p)}) × (${b} × 10${sup(q)}) = ?`,ans:`${num(a*b)} × 10${sup(p+q)}`,ds:[[`${num(a*b)} × 10${sup(p*q)}`,'Multiplied exponents (should add)'],[`${num(a+b)} × 10${sup(p+q)}`,'Added the front numbers (should multiply)'],[`${num(a*b)} × 10${sup(p+q-1)}`,'Exponent arithmetic slip']],fill:()=>`${num(a*b)} × 10${sup(R(2,20))}`}}},
+{id:'erule',g:8,n:'Exponent rules',tip:'Same base: multiply → add exponents, divide → subtract, power of a power → multiply.',gen(){const a=R(2,7),b=R(2,6),v=R(1,3);if(v===1)return{q:`Simplify: x${sup(a)} · x${sup(b)}`,ans:'x'+sup(a+b),ds:[['x'+sup(a*b),'Multiplied exponents (should add)'],['2x'+sup(a+b),'Doubled the base'],['x'+sup(Math.abs(a-b)||1),'Subtracted exponents']],fill:()=>'x'+sup(R(2,20))};if(v===2)return{q:`Simplify: (x${sup(a)})${sup(b)}`,ans:'x'+sup(a*b),ds:[['x'+sup(a+b),'Added exponents (should multiply)'],['x'+sup(a**b),'Raised exponent to a power'],[b+'x'+sup(a),'Multiplied the base by the outer exponent']],fill:()=>'x'+sup(R(2,30))};const A=a+b;return{q:`Simplify: x${sup(A)} ÷ x${sup(b)}`,ans:'x'+sup(a),ds:[[A%b?null:'x'+sup(A/b),'Divided exponents (should subtract)'],['x'+sup(A+b),'Added exponents'],['x'+sup(A*b),'Multiplied exponents']],fill:()=>'x'+sup(R(1,20))}}},
+{id:'sys',g:8,n:'Systems of equations',tip:'Eliminate one variable by adding the equations (or substitute), solve, then plug back in for the other. Check in both equations.',gen(){const x=R(-5,9);let y=R(-5,9);while(y===x)y=R(-5,9);const a=R(1,3);return{q:`Solve the system: ${poly([[a,1]])} + y = ${m(a*x+y)} and x − y = ${m(x-y)}`,ans:`(${m(x)}, ${m(y)})`,ds:[[`(${m(y)}, ${m(x)})`,'Swapped x and y'],[`(${m(x)}, ${m(-y)})`,'Sign error solving for the second variable'],[`(${m(-x)}, ${m(y)})`,'Sign error solving for the first variable']],fill:()=>`(${m(R(-6,9))}, ${m(R(-6,9))})`}}},
+{id:'feval',g:8,n:'Evaluating functions',tip:'f(3) means replace every x with 3, in parentheses, then follow order of operations.',gen(){const a=nz(-6,7),b=nz(-9,9),k=nz(-5,6);return{q:`If f(x) = ${poly([[a,1],[b,0]])}, what is f(${m(k)})?`,ans:m(a*k+b),ds:[[m(a*(k+b)),'Added before multiplying'],[m(a+k+b),'Added instead of multiplied'],[m(a*k-b),'Sign error on the constant']]}}},
+// grade 9
+{id:'both',g:9,n:'Variables on both sides',tip:'Gather x-terms on one side and numbers on the other; anything that crosses the equals sign changes sign.',gen(){const x=nz(-8,8);let a=R(2,9),c=R(1,9);while(c===a)c=R(1,9);const b=nz(-10,10),d=a*x+b-c*x;return{q:`Solve: ${poly([[a,1],[b,0]])} = ${poly([[c,1],[d,0]])}`,ans:m(x),ds:[[fr(d+b,a-c),'Moved a constant without changing its sign'],[fr(d-b,a+c),'Moved an x-term without changing its sign'],[fr(b-d,a-c),'Sign error isolating x']]}}},
+{id:'ineq',g:9,n:'Inequalities',tip:'Solve like an equation, but flip the inequality sign whenever you multiply or divide by a negative.',gen(){const a=R(2,6),k=R(-6,6),b=nz(-9,9),c=b-a*k,ops=['>','<','≥','≤'],fl={'>':'<','<':'>','≥':'≤','≤':'≥'},op=P(ops),e=s=>s.replace('<','&lt;').replace('>','&gt;');return{q:`Solve: ${poly([[-a,1],[b,0]])} ${e(op)} ${m(c)}`,ans:`x ${fl[op]} ${m(k)}`,ds:[[`x ${op} ${m(k)}`,'Forgot to flip the sign when dividing by a negative'],[`x ${fl[op]} ${m(-k)}`,'Sign error on the number'],[`x ${op} ${m(-k)}`,'Sign error and forgot to flip']],fill:()=>`x ${P(ops)} ${m(R(-9,9))}`}}},
+{id:'fact',g:9,n:'Factoring trinomials',tip:'For x² + bx + c, find two numbers that multiply to c and add to b. Check by expanding.',gen(){const p=nz(-9,9);let q=nz(-9,9);while(q===-p)q=nz(-9,9);return{q:`Factor: ${poly([[1,2],[p+q,1],[p*q,0]])}`,ans:F2(p,q),ds:[[F2(-p,-q),'Both signs reversed in the factors'],[F2(p,-q),'Sign error on one factor'],[Math.abs(p*q)>1?F2(1,p*q):F2(2,p*q),'Picked factors of c that do not add to b']],fill:()=>F2(nz(-9,9),nz(-9,9))}}},
+{id:'foil',g:9,n:'Multiplying binomials',tip:'Every term times every term (FOIL or a box). The middle term comes from the outer + inner products.',gen(){const a=nz(-9,9),b=nz(-9,9);return{q:`Expand: ${fac(a)}${fac(b)}`,ans:poly([[1,2],[a+b,1],[a*b,0]]),ds:[[poly([[1,2],[a*b,0]]),'Missing the middle term'],[poly([[1,2],[a*b,1],[a+b,0]]),'Mixed up which numbers add and which multiply'],[poly([[1,2],[a-b,1],[a*b,0]]),'Sign error in the middle term']],fill:()=>poly([[1,2],[a+b+nz(-3,3),1],[a*b,0]])}}},
+{id:'quad',g:9,n:'Solving quadratics by factoring',tip:'Factor, then set each factor equal to zero: (x − 3) = 0 gives x = 3 (the sign flips).',gen(){const r1=nz(-8,8);let r2=nz(-8,8);while(r2===r1||r2===-r1)r2=nz(-8,8);const[a,b]=[r1,r2].sort((x,y)=>x-y),S=(u,v)=>{const[s,t]=[u,v].sort((x,y)=>x-y);return`x = ${m(s)} or x = ${m(t)}`};return{q:`Solve: ${poly([[1,2],[-(a+b),1],[a*b,0]])} = 0`,ans:S(a,b),ds:[[S(-a,-b),'Took numbers from the factors without flipping the sign'],[S(a,-b),'Sign error on one solution'],[`x = ${m(a*b)}`,'Used the constant term as the answer']],fill:()=>S(nz(-9,9),nz(-9,9))}}},
+{id:'rad',g:9,n:'Simplifying square roots',tip:'Pull out the largest perfect square factor: √72 = √36·√2 = 6√2.',gen(){const s=P([2,3,5,6,7]),k=P([2,3,4,5,6]),n=k*k*s,j=k===4?2:k===6?2:0;return{q:`Simplify: √${n}`,ans:`${k}√${s}`,ds:[[j?`${j}√${(k/j)**2*s}`:`${k*k}√${s}`,j?'Pulled out a square, but not the largest one':'Wrote the square instead of its root'],[`${s}√${k}`,'Mixed up the root and the leftover factor'],[`${k*k}√${s}`,'Wrote the square instead of its root']],fill:()=>`${R(2,9)}√${P([2,3,5,6,7])}`}}},
+// grade 10
+{id:'tang',g:10,n:'Triangle angle sum',tip:'Angles in a triangle add to 180°; in a quadrilateral, 360°.',gen(){const a=R(25,80),b=R(25,80),c=180-a-b;return{q:`Two angles of a triangle are ${a}° and ${b}°. What is the third angle?`,ans:c+'°',ds:[[360-a-b+'°','Used 360° (that is for quadrilaterals)'],[180-a+'°','Subtracted only one angle'],[a+b+'°','Added the given angles']],fill:()=>R(20,120)+'°'}}},
+{id:'sim',g:10,n:'Similar triangles',tip:'Find the scale factor from one pair of matching sides, then multiply. Similar shapes scale, they do not add.',gen(){const k=R(2,4),s1=R(2,6);let s2=R(3,9);while(s2===s1)s2=R(3,9);return{q:`Triangles are similar. Small triangle sides: ${s1} and ${s2}. In the large triangle, the side matching ${s1} is ${s1*k}. How long is the side matching ${s2}?`,ans:s2*k,ds:[[s2+s1*k-s1,'Added the difference instead of using the scale factor'],[fr(s2,k),'Divided by the scale factor'],[s1*k+s2,'Added the sides']]}}},
+{id:'trig',g:10,n:'Right-triangle trig (SOH CAH TOA)',tip:'Label opposite, adjacent and hypotenuse from the angle in question. sin = O/H, cos = A/H, tan = O/A.',gen(){const t=P([[3,4,5],[5,12,13],[8,15,17],[7,24,25]]),[a,b,c]=t,f=P(['sin','cos','tan']),V={sin:fr(a,c),cos:fr(b,c),tan:fr(a,b)};const ds=f==='sin'?[[V.cos,'Mixed up opposite and adjacent'],[fr(c,a),'Flipped the ratio'],[V.tan,'Used the wrong pair of sides']]:f==='cos'?[[V.sin,'Mixed up opposite and adjacent'],[fr(c,b),'Flipped the ratio'],[V.tan,'Used the wrong pair of sides']]:[[fr(b,a),'Flipped the ratio'],[V.sin,'Used the hypotenuse for tangent'],[V.cos,'Mixed up opposite and adjacent']];return{q:`Right triangle ABC, right angle at C. BC = ${a}, AC = ${b}, AB = ${c}. What is ${f} A?`,ans:V[f],ds,fill:()=>fr(R(1,c),c)}}},
+{id:'vol',g:10,n:'Volume of a cylinder',tip:'Volume = area of the base × height = πr²h.',gen(){const r=R(2,6),h=R(3,10);return{q:`A cylinder has radius ${r} and height ${h}. Volume in terms of π?`,ans:r*r*h+'π',ds:[[2*r*h+'π','Used lateral surface area (2πrh)'],[4*r*r*h+'π','Used the diameter instead of the radius'],[r*h+'π','Forgot to square the radius']],fill:()=>R(10,300)+'π'}}},
+{id:'dist',g:10,n:'Distance formula',tip:'Distance is the Pythagorean theorem on the grid: √((x₂ − x₁)² + (y₂ − y₁)²).',gen(){const t=P([[3,4,5],[6,8,10],[5,12,13]]),sw=Math.random()<.5,dx=(sw?t[1]:t[0])*P([1,-1]),dy=(sw?t[0]:t[1])*P([1,-1]),x1=R(-5,5),y1=R(-5,5);return{q:`Distance between (${m(x1)}, ${m(y1)}) and (${m(x1+dx)}, ${m(y1+dy)})?`,ans:t[2],ds:[[Math.abs(dx)+Math.abs(dy),'Added the differences (skipped the Pythagorean step)'],[dx*dx+dy*dy,'Forgot the square root'],[Math.abs(Math.abs(dx)-Math.abs(dy))||1,'Subtracted the differences']]}}},
+{id:'poly',g:10,n:'Polygon angles',tip:'Interior sum = (n − 2) × 180°. Each angle of a regular polygon = that sum ÷ n. Exterior angles add to 360°.',gen(){const n=P([5,6,8,9,10,12]);if(Math.random()<.5)return{q:`What is the sum of the interior angles of a ${n}-sided polygon?`,ans:(n-2)*180+'°',ds:[[n*180+'°','Used n × 180 (should be (n − 2) × 180)'],['360°','Confused with the exterior angle sum'],[(n-1)*180+'°','Used n − 1']],fill:()=>R(4,20)*90+'°'};return{q:`Each interior angle of a regular ${n}-sided polygon is how many degrees?`,ans:(n-2)*180/n+'°',ds:[[360/n+'°','Gave the exterior angle'],[180+'°','Used a straight angle'],[num(n*180/n+0)==180?num((n-1)*180/n)+'°':null,'Used n − 1']],fill:()=>R(60,170)+'°'}}},
+// grade 11
+{id:'log',g:11,n:'Logarithms',tip:'log_b(x) asks: what power of b gives x? log₂(32) = 5 because 2⁵ = 32. A reciprocal gives a negative power.',gen(){const b=P([2,3,5,10]),k=R(2,b===5||b===10?3:5),v=b**k;if(Math.random()<.65)return{q:`${lg(b)}(${v}) = ?`,ans:k,ds:[[num(v/b),'Divided by the base instead of finding the exponent'],[k+1,'Off by one power'],[m(-k),'Sign error']]};return{q:`${lg(b)}(1/${v}) = ?`,ans:m(-k),ds:[[k,'Ignored the reciprocal (1/x gives a negative log)'],['1/'+k,'Took the reciprocal of the answer'],[m(-v),'Confused the log with the number']]}}},
+{id:'expeq',g:11,n:'Exponential equations',tip:'Rewrite both sides with the same base, then set the exponents equal and solve.',gen(){const b=P([2,3]),k=R(3,b===2?6:5),a=R(1,3);return{q:`Solve: ${b}<sup>x + ${a}</sup> = ${b**k}`,ans:m(k-a),ds:[[k,'Set exponents equal but forgot to subtract'],[k+a,'Added instead of subtracting'],[num(b**k/b-a),'Divided by the base instead of using exponents']]}}},
+{id:'cplx',g:11,n:'Complex numbers',tip:'Multiply like binomials, then replace i² with −1 and combine real and imaginary parts.',gen(){const a=nz(-5,5),b=nz(-5,5),c=nz(-5,5),d=nz(-5,5);return{q:`(${cx(a,b)})(${cx(c,d)}) = ?`,ans:cx(a*c-b*d,a*d+b*c),ds:[[cx(a*c+b*d,a*d+b*c),'Treated i² as +1 instead of −1'],[cx(a*c,b*d),'Multiplied only matching parts (no FOIL)'],[cx(a*c-b*d,a*d-b*c),'Sign error in the middle terms']],fill:()=>cx(R(-30,30),nz(-30,30))}}},
+{id:'comp',g:11,n:'Function composition',tip:'f(g(x)): work inside out. Find g first, then put that result into f.',gen(){const a=nz(-4,5),b=nz(-6,6),c=nz(-5,5),k=R(-3,4);const f=x=>a*x+b,g=x=>x*x+c;return{q:`f(x) = ${poly([[a,1],[b,0]])} and g(x) = ${poly([[1,2],[c,0]])}. Find f(g(${m(k)})).`,ans:m(f(g(k))),ds:[[m(g(f(k))),'Composed in the wrong order (did g(f(x)))'],[m(f(k)*g(k)),'Multiplied f and g instead of composing'],[m(f(k)+g(k)),'Added f and g instead of composing']]}}},
+{id:'ratx',g:11,n:'Rational exponents',tip:'x^(p/q): the bottom is the root, the top is the power. 8^(2/3) = (∛8)² = 4.',gen(){const[b,p,q,A]=P([[8,2,3,4],[27,2,3,9],[16,3,4,8],[32,2,5,4],[4,3,2,8],[9,3,2,27],[64,2,3,16],[25,3,2,125],[81,3,4,27]]),rt=Math.round(b**(1/q)),fl=b**(q/p);return{q:`${b}<sup>${p}/${q}</sup> = ?`,ans:A,ds:[[rt,'Took the root but forgot the power'],[num(b*p/q),'Multiplied the base by the exponent'],[Math.abs(fl-Math.round(fl))<1e-9?Math.round(fl):b**p,'Flipped the root and the power']]}}},
+{id:'seq',g:11,n:'Sequences',tip:'Arithmetic: aₙ = a₁ + (n − 1)d. Geometric: aₙ = a₁ · r^(n − 1). The 1st term has zero steps.',gen(){if(Math.random()<.55){const a=R(-5,10),d=nz(-4,6),n=R(10,30);return{q:`${[0,1,2,3].map(i=>m(a+i*d)).join(', ')}, … What is the ${ord(n)} term?`,ans:m(a+(n-1)*d),ds:[[m(a+n*d),'Off by one (used n instead of n − 1)'],[m(n*d),'Ignored the first term'],[m(a*n+d),'Mixed up the formula']]}}const a=R(1,4),r=P([2,3]),n=R(5,7);return{q:`${[0,1,2,3].map(i=>a*r**i).join(', ')}, … What is the ${ord(n)} term?`,ans:a*r**(n-1),ds:[[a*r**n,'Off by one (used n instead of n − 1)'],[a+r*(n-1),'Treated it as arithmetic'],[(a*r)**(n-1),'Multiplied a₁ by r before the power']]}}},
+// grade 12
+{id:'unit',g:12,n:'Unit circle values',tip:'Use the reference angle for the value (½, √2/2, √3/2) and the quadrant for the sign (All Students Take Calculus).',gen(){const A=P([30,45,60,120,135,150,210,225,240,300,315,330]),ra=A<90?A:A<180?180-A:A<270?A-180:360-A,V={30:['1/2','√3/2'],45:['√2/2','√2/2'],60:['√3/2','1/2']}[ra],qd=A<90?1:A<180?2:A<270?3:4,f=P(['sin','cos']),pos=f==='sin'?qd<=2:(qd===1||qd===4),val=f==='sin'?V[0]:V[1],oth=f==='sin'?V[1]:V[0],sg=x=>(pos?'':'−')+x,ng=x=>(pos?'−':'')+x;return{q:`${f}(${A}°) = ?`,ans:sg(val),ds:[[sg(oth),'Mixed up sin and cos values'],[ng(val),'Wrong sign for the quadrant'],[ng(oth),'Wrong value and wrong sign']],fill:()=>P(['','−'])+P(['1/2','√2/2','√3/2','1']),ft:'Unit circle values not memorized'}}},
+{id:'deriv',g:12,n:'Derivatives (power rule)',tip:'d/dx of axⁿ is a·n·xⁿ⁻¹: multiply by the exponent, then lower it by one. Constants vanish.',gen(){const n=R(3,6),k=R(1,n-1),a=R(2,7),b=nz(-9,9),c=nz(-9,9);return{q:`f(x) = ${poly([[a,n],[b,k],[c,0]])}. Find f′(x).`,ans:poly([[a*n,n-1],[b*k,k-1]]),ds:[[poly([[a*n,n-1],[b*k,k-1],[c,0]]),'Kept the constant (its derivative is 0)'],[poly([[a*n,n],[b*k,k]]),'Multiplied by the exponent but did not lower it'],[poly([[a,n-1],[b,k-1]]),'Lowered the exponent but did not multiply by it']],fill:()=>poly([[a*n+nz(-3,3),n-1],[b*k,k-1]])}}},
+{id:'lim',g:12,n:'Limits',tip:'If plugging in gives 0/0, factor and cancel first. For x → ∞, compare the highest powers.',gen(){if(Math.random()<.6){const a=nz(-6,6);return{q:`lim as x → ${m(a)} of (x² − ${a*a}) / (x${pm(-a)})`,ans:m(2*a),ds:[['0','Plugged in, got 0/0, and stopped'],['Does not exist','Thought 0/0 means no limit'],[m(a),'Cancelled incorrectly']]}}const a=R(2,9),b=R(2,9),c=nz(-9,9);return{q:`lim as x → ∞ of (${poly([[a,2],[c,1]])}) / (${poly([[b,2],[1,0]])})`,ans:fr(a,b),ds:[['∞','Assumed a growing numerator means infinity'],['0','Assumed big denominators give 0'],[fr(c,1),'Compared the wrong terms']],fill:()=>fr(R(1,9),R(2,9))}}},
+{id:'inv',g:12,n:'Inverse functions',tip:'Swap x and y, then solve for y. Undo operations in reverse order. f⁻¹ is not 1/f.',gen(){const a=R(2,7),b=nz(-9,9),s=b>0?'−':'+',t=b>0?'+':'−',B=Math.abs(b);return{q:`f(x) = ${poly([[a,1],[b,0]])}. Find f⁻¹(x).`,ans:`(x ${s} ${B})/${a}`,ds:[[`(x ${t} ${B})/${a}`,'Sign error undoing the constant'],[`x/${a} ${s} ${B}`,'Undid the steps in the wrong order'],[`1/(${poly([[a,1],[b,0]])})`,'Used the reciprocal 1/f(x) instead of the inverse']]}}},
+{id:'geo',g:12,n:'Infinite geometric series',tip:'If |r| < 1, the sum is a₁ ÷ (1 − r). Find r by dividing a term by the one before it.',gen(){const[n,d]=P([[1,2],[1,3],[1,4],[2,3],[-1,2]]),a=d*d*R(1,2),T=[0,1,2].map(k=>fr(a*n**k,d**k));let s=T[0];for(let k=1;k<3;k++){const t=T[k];s+=t.startsWith('−')?' − '+t.slice(1):' + '+t}return{q:`Find the sum: ${s} + …`,ans:fr(a*d,d-n),ds:[[fr(a*d,d+n),'Used 1 + r instead of 1 − r'],['Diverges','Thought an infinite sum cannot be finite'],[fr(a*n,d-n),'Used the second term as the numerator']],fill:()=>fr(R(2,40),R(1,3))}}},
+{id:'radn',g:12,n:'Degrees to radians',tip:'180° = π radians, so multiply degrees by π/180 and reduce.',gen(){const D=P([30,45,60,120,135,150,210,225,240,270,300,315,330]);return{q:`Convert ${D}° to radians.`,ans:rf(D,180),ds:[[rf(D,360),'Used 360° = π (it is 180° = π)'],[fr(D,180),'Dropped the π'],[rf(D,90),'Scaling error']],fill:()=>rf(R(1,11),P([2,3,4,6])),ft:'Conversion slip'}}}
+];
+const SKM=Object.fromEntries(SK.map(s=>[s.id,s]));
+const GR=[5,6,7,8,9,10,11,12];
+
+function build(sk){const o=sk.gen(),ans=String(o.ans),seen=new Set([ans]),out=[{v:ans,ok:1}];for(const[v,t]of o.ds||[]){if(v==null)continue;const s=String(v);if(/NaN|Infinity|null|undefined/.test(s)||seen.has(s))continue;seen.add(s);out.push({v:s,tag:t});if(out.length>=4)break}
+const fill=o.fill||(()=>{const n=Number(ans.replace('−','-'));return isFinite(n)?m(n+P([-1,1])*R(1,Math.max(3,Math.round(Math.abs(n)*.15)))):null});let k=0;while(out.length<4&&k++<80){const v=fill();if(v==null)break;const s=String(v);if(!seen.has(s)&&!/NaN|null/.test(s)){seen.add(s);out.push({v:s,tag:o.ft||'Calculation slip'})}}
+return{q:o.q,ans,ch:shuf(out)}}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let S=null,locked=false;
+
+$('f-grade').innerHTML=GR.map(g=>`<option value="${g}">Grade ${g}</option>`).join('');
+
+function show(id){['start','test','rep'].forEach(x=>$(x).classList.toggle('hide',x!==id));window.scrollTo(0,0)}
+
+function newTest(){const start=+$('f-grade').value,depth=+$('f-depth').value;const queue=[];GR.filter(g=>g>=start).forEach(g=>{const ids=shuf(SK.filter(s=>s.g===g).map(s=>s.id));for(let r=0;r<depth;r++)ids.forEach(id=>queue.push({sid:id,kind:'climb'}))});
+S={name:$('f-name').value.trim()||'Student',start,depth,probeN:+$('f-probe').value,reN:+$('f-re').value,fb:$('f-fb').checked,queue,i:0,log:[],probed:{},cur:null,phase:'climb',ceil:false,lastG:start,date:new Date().toLocaleString()};save();show('test');ask()}
+
+function save(){if(S&&S.phase!=='done')LS.set('mathdx_cur',S)}
+
+function gAcc(g){const e=S.log.filter(x=>x.g===g&&x.kind!=='recheck');return e.length?e.filter(x=>x.ok).length/e.length:null}
+
+function ask(){
+  const it=S.queue[S.i];
+  if(!it){if(S.phase==='climb')return startRecheck();return finish()}
+  const g=SKM[it.sid].g;
+  if(it.kind==='climb'&&g!==S.lastG){const prev=S.lastG;S.lastG=g;const a=gAcc(prev),b=gAcc(prev-1);if(!S.ceil&&a!=null&&b!=null&&a<.4&&b<.4){S.ceil=true;$('m-txt').textContent=`${S.name} got ${Math.round(b*100)}% at grade ${prev-1} and ${Math.round(a*100)}% at grade ${prev}. You can keep climbing to see how far it goes, or jump to the re-check round now.`;$('modal').classList.remove('hide');return}}
+  if(!S.cur)S.cur=build(SKM[it.sid]);
+  S.t0=Date.now();locked=false;render(it);save();
+}
+function render(it){const sk=SKM[it.sid],c=S.cur;
+  $('t-who').textContent=S.name;$('t-count').textContent=`· question ${S.log.length+1} · ${S.phase==='recheck'?'re-check round':'grade '+sk.g}`;
+  const ban=$('t-banner');ban.classList.toggle('hide',it.kind==='climb');ban.textContent=it.kind==='probe'?'Follow-up: a few more like the last one':'Re-check: seeing if this one sticks';
+  $('t-topic').textContent=sk.n;$('t-q').innerHTML=c.q;
+  $('t-ch').innerHTML=c.ch.map((o,i)=>`<button data-i="${i}"><span>${i+1}</span><em style="font-style:normal"></em></button>`).join('')+`<button class="idk" data-i="-1">I don't know</button>`;
+  [...$('t-ch').querySelectorAll('button[data-i] em')].forEach((e,i)=>e.textContent=c.ch[i].v);
+  $('t-fb').classList.add('hide');ladder();
+}
+function ladder(){const curG=S.queue[S.i]?SKM[S.queue[S.i].sid].g:null;$('t-ladder').innerHTML=GR.map(g=>{const a=gAcc(g),pct=a==null?0:Math.round(a*100);return`<div class="rung${g===curG&&S.phase==='climb'?' cur':''}${a!=null&&a<.5?' bad':''}"><b>${g}</b>${g<S.start?'skip':a==null?'—':pct+'%'}<div class="fill" style="width:${a==null?0:Math.max(6,pct)}%"></div></div>`}).join('')}
+
+function answer(i){if(locked)return;locked=true;const it=S.queue[S.i],sk=SKM[it.sid],c=S.cur,o=i>=0?c.ch[i]:null,ok=!!(o&&o.ok);
+  S.log.push({sid:it.sid,g:sk.g,kind:it.kind,q:c.q.replace(/<sup>(.*?)<\/sup>/g,'^($1)'),ans:c.ans,given:o?o.v:"I don't know",ok,tag:ok?'':(o?o.tag:"Said I don't know"),ms:Date.now()-S.t0});
+  if(!ok&&it.kind==='climb'&&!S.probed[it.sid]){S.probed[it.sid]=1;const add=Array.from({length:S.probeN},()=>({sid:it.sid,kind:'probe'}));S.queue.splice(S.i+1,0,...add)}
+  S.i++;S.cur=null;save();
+  if(S.fb){const bs=$('t-ch').querySelectorAll('button[data-i]');bs.forEach(b=>{const k=+b.dataset.i;if(k>=0&&c.ch[k].ok)b.classList.add('right');if(k===i&&!ok)b.classList.add('wrong')});const f=$('t-fb');f.classList.remove('hide');f.innerHTML=`<span style="color:var(${ok?'--ok':'--red'})">${ok?'Correct':'Not quite. Answer: '+esc(c.ans)}</span><button class="pri" id="t-next">Next</button>`;$('t-next').onclick=ask;$('t-next').focus()}
+  else{ladder();setTimeout(ask,120)}
+}
+function startRecheck(){const weak=[...new Set(S.log.filter(x=>!x.ok).map(x=>x.sid))];if(!weak.length)return finish();const add=[];weak.forEach(id=>{for(let k=0;k<S.reN;k++)add.push({sid:id,kind:'recheck'})});S.queue=S.queue.slice(0,S.i).concat(shuf(add));S.phase='recheck';ask()}
+
+$('t-ch').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b&&!b.closest('.fbk'))answer(+b.dataset.i)});
+document.addEventListener('keydown',e=>{if($('test').classList.contains('hide')||!$('modal').classList.contains('hide'))return;if(e.key==='Enter'&&$('t-next')&&!$('t-fb').classList.contains('hide')){e.preventDefault();ask();return}const n=+e.key;if(n>=1&&n<=4&&!locked)answer(n-1);if(n===5&&!locked)answer(-1)});
+$('m-go').onclick=()=>{$('modal').classList.add('hide');ask()};
+$('m-skip').onclick=()=>{$('modal').classList.add('hide');S.queue=S.queue.slice(0,S.i);startRecheck()};
+$('t-end').onclick=()=>{if(S.log.length)finish();else{LS.del('mathdx_cur');show('start')}};
+$('setup').addEventListener('submit',e=>{e.preventDefault();newTest()});
+$('resume').onclick=()=>{S=LS.get('mathdx_cur');if(S){show('test');ask()}};
+
+// ---------- analysis ----------
+function analyse(log,start){const st={};SK.forEach(s=>{const e=log.filter(x=>x.sid===s.id);if(!e.length){st[s.id]={status:'nr',n:0};return}const fw=e.findIndex(x=>!x.ok),acc=e.filter(x=>x.ok).length/e.length;let status='solid',after=null,re=e.filter(x=>x.kind==='recheck'),reAcc=re.length?re.filter(x=>x.ok).length/re.length:null;if(fw>=0){const af=e.slice(fw+1);after=af.length?af.filter(x=>x.ok).length/af.length:0;status=after>=.8?'slip':after>=.5?'shaky':'gap'}const tags={};e.filter(x=>!x.ok).forEach(x=>tags[x.tag]=(tags[x.tag]||0)+1);const top=Object.entries(tags).sort((a,b)=>b[1]-a[1])[0];st[s.id]={status,n:e.length,ok:e.filter(x=>x.ok).length,acc,after,reAcc,reN:re.length,top:top?top[0]:'',miss:e.length-e.filter(x=>x.ok).length}});
+  let level=null;for(const g of GR.filter(g=>g>=start)){const ss=SK.filter(s=>s.g===g&&st[s.id].status!=='nr');if(!ss.length)break;const good=ss.filter(s=>['solid','slip'].includes(st[s.id].status)).length/ss.length;if(good>=.7)level=g;else break}
+  return{st,level}}
+
+function finish(){S.phase='done';LS.del('mathdx_cur');const{st,level}=analyse(S.log,S.start);const H=LS.get('mathdx_hist')||[];H.unshift({name:S.name,date:S.date,start:S.start,level,log:S.log});LS.set('mathdx_hist',H.slice(0,15));report(S.name,S.date,S.start,S.log);}
+
+let REPORT_TXT='',REPORT_CSV='';
+function report(name,date,start,log){const{st,level}=analyse(log,start);show('rep');
+  const tot=log.length,ok=log.filter(x=>x.ok).length,gaps=SK.filter(s=>st[s.id].status==='gap'),shaky=SK.filter(s=>st[s.id].status==='shaky'),still=SK.filter(s=>st[s.id].reN&&st[s.id].reAcc<.5);
+  const lvl=level==null?`below grade ${start}`:level===12?'grade 12, solid throughout':`about grade ${level}`;
+  $('r-head').innerHTML=`<p class="mute" style="margin:0 0 6px">${esc(name)} · ${esc(date)}</p><h1>${esc(name)} is working at ${lvl}</h1><p style="max-width:65ch;margin:0">${gaps.length?`${gaps.length} real gap${gaps.length>1?'s':''}, starting with <strong>${esc(gaps[0].n)}</strong> (grade ${gaps[0].g}).`:'No consistent gaps found.'} ${still.length?`${still.length} skill${still.length>1?'s are':' is'} still failing on the re-check.`:''}</p>`;
+  $('r-figs').innerHTML=[[tot,'questions answered'],[Math.round(ok/Math.max(1,tot)*100)+'%','overall accuracy'],[gaps.length,'gaps (under 50% after first miss)'],[shaky.length,'shaky skills'],[still.length,'still failing on re-check']].map(([v,l])=>`<div class="fig"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('r-ladder').innerHTML=GR.map(g=>{const e=log.filter(x=>x.g===g),a=e.length?e.filter(x=>x.ok).length/e.length:null,p=a==null?0:Math.round(a*100);return`<div class="gr"><b>Grade ${g}</b><div><div class="bar"><i class="${a!=null&&a<.5?'lo':a!=null&&a<.75?'md':''}" style="width:${p}%"></i></div>${SK.filter(s=>s.g===g).map(s=>`<i class="ck s-${st[s.id].status}">${esc(s.n)}</i>`).join('')}</div><span style="text-align:right">${a==null?'—':p+'%'}</span></div>`}).join('');
+  const help=SK.filter(s=>['gap','shaky'].includes(st[s.id].status)).sort((a,b)=>a.g-b.g||(st[a.id].status==='gap'?-1:1));
+  $('r-help').innerHTML=help.length?help.map(s=>{const x=st[s.id],re=x.reN?`Re-check: ${Math.round(x.reAcc*100)}% (${x.reAcc<.5?'still failing':x.reAcc>=.8?'improved':'mixed'}).`:'';return`<div class="hc ${x.status==='shaky'?'sh':''}"><h3>${esc(s.n)} · grade ${s.g} · ${x.status==='gap'?'Gap':'Shaky'}</h3><p>${x.ok} of ${x.n} right; ${Math.round((x.after||0)*100)}% after the first miss. ${re}</p><p><strong>Main mistake:</strong> ${esc(x.top)}</p><p><strong>Practice:</strong> ${esc(s.tip)}</p></div>`}).join(''):'<p>Nothing flagged. Every miss was followed by mostly correct answers.</p>';
+  const tags={};log.filter(x=>!x.ok).forEach(x=>{(tags[x.tag]=tags[x.tag]||{n:0,s:new Set()}).n++;tags[x.tag].s.add(SKM[x.sid].n)});const tl=Object.entries(tags).sort((a,b)=>b[1].n-a[1].n).slice(0,10);
+  $('r-mis').innerHTML=tl.length?tl.map(([t,v])=>`<div class="mrow"><span><strong>${esc(t)}</strong><br><span class="mute" style="font-size:13px">${esc([...v.s].join(', '))}</span></span><b>${v.n}×</b></div>`).join(''):'<p>No wrong answers.</p>';
+  const fast=log.filter(x=>!x.ok&&x.ms<5000&&x.tag!=="Said I don't know").length,idk=log.filter(x=>x.tag==="Said I don't know").length,avg=Math.round(log.reduce((a,x)=>a+x.ms,0)/Math.max(1,tot)/1000);
+  $('r-speed').innerHTML=`<h2>Effort and speed</h2><p style="max-width:65ch">Average ${avg} seconds per question. ${fast?`<strong>${fast} wrong answer${fast>1?'s':''} came in under 5 seconds</strong>, which points to guessing or rushing on those, not necessarily a skill gap.`:'No signs of rushed guessing.'} ${idk?`He chose “I don't know” ${idk} time${idk>1?'s':''}.`:''}</p>`;
+  $('r-log').innerHTML='<thead><tr><th>#</th><th>Grade</th><th>Skill</th><th>Round</th><th>Question</th><th>His answer</th><th>Correct</th><th>Why wrong</th><th>Sec</th></tr></thead><tbody>'+log.map((x,i)=>`<tr><td>${i+1}</td><td>${x.g}</td><td>${esc(SKM[x.sid].n)}</td><td>${x.kind}</td><td>${esc(x.q.replace(/&lt;/g,'<').replace(/&gt;/g,'>'))}</td><td style="color:var(${x.ok?'--ok':'--red'})">${esc(x.given)}</td><td>${esc(x.ans)}</td><td>${esc(x.tag)}</td><td>${Math.round(x.ms/1000)}</td></tr>`).join('')+'</tbody>';
+  REPORT_TXT=`MATH LEVEL CHECK: ${name} (${date})\nWorking level: ${lvl}\nQuestions: ${tot}, accuracy ${Math.round(ok/Math.max(1,tot)*100)}%\n\nGRADE ACCURACY\n`+GR.map(g=>{const e=log.filter(x=>x.g===g);return`Grade ${g}: ${e.length?Math.round(e.filter(x=>x.ok).length/e.length*100)+'%':'not reached'}`}).join('\n')+`\n\nNEEDS HELP (in order)\n`+(help.map(s=>{const x=st[s.id];return`- ${s.n} (grade ${s.g}, ${x.status}): ${x.ok}/${x.n} right${x.reN?`, re-check ${Math.round(x.reAcc*100)}%`:''}. Main mistake: ${x.top}. Practice: ${s.tip}`}).join('\n')||'- none')+`\n\nMISTAKE PATTERNS\n`+tl.map(([t,v])=>`- ${t}: ${v.n}x (${[...v.s].join(', ')})`).join('\n')+`\n\nSpeed: avg ${avg}s/question, ${fast} fast wrong answers, ${idk} "I don't know".`;
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  REPORT_CSV='n,grade,skill,round,question,answer_given,correct_answer,correct,mistake,seconds\n'+log.map((x,i)=>[i+1,x.g,q(SKM[x.sid].n),x.kind,q(x.q.replace(/&lt;/g,'<').replace(/&gt;/g,'>')),q(x.given),q(x.ans),x.ok?1:0,q(x.tag),Math.round(x.ms/1000)].join(',')).join('\n');
+}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);$('r-msg').textContent=msg}catch(e){$('r-msg').textContent='Copy was blocked here. Select the text in the table instead.'}}
+$('r-copy').onclick=()=>copy(REPORT_TXT,'Report copied. Paste it into an email or doc.');
+$('r-csv').onclick=()=>copy(REPORT_CSV,'CSV copied. Paste into Excel or Sheets.');
+$('r-new').onclick=()=>{S=null;boot()};
+
+function boot(){show('start');$('resume').classList.toggle('hide',!LS.get('mathdx_cur'));const H=LS.get('mathdx_hist')||[];$('hist').innerHTML=H.length?`<h2>Past results</h2>`+H.map((h,i)=>`<div class="hrow"><span><strong>${esc(h.name)}</strong> <span class="mute">${esc(h.date)} · ${h.log.length} questions · level ${h.level==null?'below '+h.start:'grade '+h.level}</span></span><button data-h="${i}">View report</button></div>`).join(''):'';}
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b)return;const h=(LS.get('mathdx_hist')||[])[+b.dataset.h];if(h)report(h.name,h.date,h.start,h.log)});
+
+window.claude?.hot?.snapshot?.(()=>({S}));
+const start=d=>{if(d&&d.S&&d.S.phase&&d.S.phase!=='done'){S=d.S;show('test');ask()}else boot()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
