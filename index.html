@@ -274,7 +274,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let S=null,locked=false,pick=null;
 
-$('f-grade').innerHTML=GR.map(g=>`<option value="${g}">${g===5?'Grade 5':LV[g]+' (usually grade '+g+')'}</option>`).join('');
+$('f-grade').innerHTML=GR.map(g=>`<option value="${g}">${LV[g]}</option>`).join('');
 
 function show(id){['start','test','rep'].forEach(x=>$(x).classList.toggle('hide',x!==id));window.scrollTo(0,0)}
 
