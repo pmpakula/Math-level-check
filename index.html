@@ -9,7 +9,7 @@
 <style>
 /* VOICE everyday learning tool, calm and exact
    IDEA a graded exam booklet on graph paper, marked in red pen
-   PICTURE the live question card on graph paper, with a grade ladder 5 to 12 that fills as he climbs
+   PICTURE the live question card on graph paper, with a grade ladder 5 to 12 that fills as they climb
    COLOUR white paper, ink navy, graph blue #2b59c3, red pen #d62839, pencil yellow #f2c14e
    TYPE Lexend throughout, weights for hierarchy
    LAYOUT ladder strip on top, question card full width; report: finding title, ladder bars, then help list */
@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <section id="start" class="wrap">
   <h1>Math level check</h1>
   <p style="margin:-4px 0 8px;font-weight:600">Kindergarten through Precalculus, matched to FCPS courses and the Virginia 2023 Math SOL</p>
-  <p class="mute" style="max-width:62ch;margin:0 0 18px">Pick where to start and where to stop. Questions climb one level at a time: Kindergarten through Grade 5, then FCPS courses Math 6, Math 7, Math 8 (Pre-Algebra), Algebra 1, Geometry, Algebra 2, Precalculus. Each skill is tied to its SOL code. Students in honors or advanced math take these courses a year or two early, so judge the result by course, not grade. Every miss triggers follow-up questions on that same skill, then a re-check round at the end shows which problems stick. The report lists exactly what he needs help with and why answers went wrong.</p>
+  <p class="mute" style="max-width:62ch;margin:0 0 18px">Pick where to start and where to stop. Questions climb one level at a time: Kindergarten through Grade 5, then FCPS courses Math 6, Math 7, Math 8 (Pre-Algebra), Algebra 1, Geometry, Algebra 2, Precalculus. Each skill is tied to its SOL code. Students in honors or advanced math take these courses a year or two early, so judge the result by course, not grade. Every miss triggers follow-up questions on that same skill, then a re-check round at the end shows which problems stick. The report lists exactly what your child needs help with and why answers went wrong.</p>
   <div class="paper" style="max-width:640px">
     <form id="setup" style="display:grid;gap:14px">
       <label>Student name<br><input id="f-name" value="" placeholder="Name" style="width:100%"></label>
@@ -54,7 +54,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <label>Stop at<br><select id="f-end"></select></label>
         <label>Questions per skill<br><select id="f-depth"><option value="3">3</option><option value="5" selected>5</option><option value="8">8</option><option value="10">10</option></select></label>
         <label>Follow-ups after a miss<br><select id="f-probe"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></label>
-        <label>Move on early when he is getting it<br><select id="f-fast"><option value="20" selected>After 20 questions (85%+ right)</option><option value="15">After 15 questions (85%+ right)</option><option value="25">After 25 questions (85%+ right)</option><option value="0">Off: ask every question</option></select></label>
+        <label>Move on early when they are getting it<br><select id="f-fast"><option value="20" selected>After 20 questions (85%+ right)</option><option value="15">After 15 questions (85%+ right)</option><option value="25">After 25 questions (85%+ right)</option><option value="0">Off: ask every question</option></select></label>
         <label>Re-check questions per weak skill<br><select id="f-re"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></label>
       </div>
       <p id="f-est" style="margin:0;font-size:15px;font-weight:600"></p>
@@ -118,7 +118,7 @@ label select{width:100%}
 .modal{position:fixed;inset:0;background:rgba(10,15,30,.55);display:grid;place-items:center;padding:16px;z-index:9}
 .modal>div{background:var(--card);border-radius:14px;padding:24px;max-width:480px;border:1.5px solid var(--edge)}
 </style>
-<div id="modal" class="modal hide"><div><h2 style="margin-top:0">He's hitting a wall</h2><p id="m-txt"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" id="m-go">Keep climbing</button><button id="m-skip">Skip to the re-check</button></div></div></div>
+<div id="modal" class="modal hide"><div><h2 style="margin-top:0">Hitting a wall</h2><p id="m-txt"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" id="m-go">Keep climbing</button><button id="m-skip">Skip to the re-check</button></div></div></div>
 
 <!-- REPORT -->
 <section id="rep" class="wrap hide">
@@ -128,7 +128,7 @@ label select{width:100%}
   <h2>Course by course</h2>
   <p class="mute" style="margin:0 0 10px;font-size:14px">Bar is accuracy across every question in that course. Chips are skills: <i class="ck s-solid">solid</i> <i class="ck s-slip">slip, recovered</i> <i class="ck s-shaky">shaky</i> <i class="ck s-gap">gap</i> <i class="ck s-nr">not reached</i></p>
   <div id="r-ladder"></div>
-  <h2>Where he needs help, in order</h2>
+  <h2>Where they need help, in order</h2>
   <div id="r-help"></div>
   <h2>Why answers went wrong</h2>
   <div id="r-mis"></div>
@@ -361,7 +361,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let S=null,locked=false,pick=null;
 
-$('f-grade').innerHTML=GR.map(g=>`<option value="${g}"${g===5?' selected':''}>${LV[g]}</option>`).join('');const est=()=>{let s=+$('f-grade').value,e=+$('f-end').value;if(e<s)[s,e]=[e,s];const lv=GR.filter(g=>g>=s&&g<=e),n=SK.filter(k=>lv.includes(k.g)).length,f=+$('f-fast').value,per=lv.map(g=>{const c=SK.filter(k=>k.g===g).length*(+$('f-depth').value);return f?Math.min(c,f):c}).reduce((a,b)=>a+b,0);$('f-est').textContent=`${LV[s]} to ${LV[e]}: ${n} skills, about ${per} questions if he gets them right (more with follow-ups).`};
+$('f-grade').innerHTML=GR.map(g=>`<option value="${g}"${g===5?' selected':''}>${LV[g]}</option>`).join('');const est=()=>{let s=+$('f-grade').value,e=+$('f-end').value;if(e<s)[s,e]=[e,s];const lv=GR.filter(g=>g>=s&&g<=e),n=SK.filter(k=>lv.includes(k.g)).length,f=+$('f-fast').value,per=lv.map(g=>{const c=SK.filter(k=>k.g===g).length*(+$('f-depth').value);return f?Math.min(c,f):c}).reduce((a,b)=>a+b,0);$('f-est').textContent=`${LV[s]} to ${LV[e]}: ${n} skills, about ${per} questions if they get them right (more with follow-ups).`};
 $('f-end').innerHTML=GR.map(g=>`<option value="${g}"${g===12?' selected':''}>${LV[g]}</option>`).join('');
 
 function show(id){['start','test','rep'].forEach(x=>$(x).classList.toggle('hide',x!==id));window.scrollTo(0,0)}
@@ -432,8 +432,8 @@ function report(name,date,start,log,shared){const{st,level}=analyse(log,start);s
   const tags={};log.filter(x=>!x.ok).forEach(x=>{(tags[x.tag]=tags[x.tag]||{n:0,s:new Set()}).n++;tags[x.tag].s.add(SKM[x.sid].n)});const tl=Object.entries(tags).sort((a,b)=>b[1].n-a[1].n).slice(0,10);
   $('r-mis').innerHTML=tl.length?tl.map(([t,v])=>`<div class="mrow"><span><strong>${esc(t)}</strong><br><span class="mute" style="font-size:13px">${esc([...v.s].join(', '))}</span></span><b>${v.n}×</b></div>`).join(''):'<p>No wrong answers.</p>';
   const fast=log.filter(x=>!x.ok&&x.ms<5000&&x.tag!=="Said I don't know").length,idk=log.filter(x=>x.tag==="Said I don't know").length,avg=Math.round(log.reduce((a,x)=>a+x.ms,0)/Math.max(1,tot)/1000);
-  $('r-speed').innerHTML=`<h2>Effort and speed</h2><p style="max-width:65ch">Average ${avg} seconds per question. ${fast?`<strong>${fast} wrong answer${fast>1?'s':''} came in under 5 seconds</strong>, which points to guessing or rushing on those, not necessarily a skill gap.`:'No signs of rushed guessing.'} ${idk?`He chose “I don't know” ${idk} time${idk>1?'s':''}.`:''}</p>`;
-  $('r-log').innerHTML='<thead><tr><th>#</th><th>Course</th><th>Skill</th><th>Round</th><th>Question</th><th>His answer</th><th>Correct</th><th>Why wrong</th><th>Sec</th></tr></thead><tbody>'+log.map((x,i)=>`<tr><td>${i+1}</td><td>${LVS[x.g]}</td><td>${esc(SKM[x.sid].n)}</td><td>${x.kind}</td><td>${esc(x.q.replace(/&lt;/g,'<').replace(/&gt;/g,'>'))}</td><td style="color:var(${x.ok?'--ok':'--red'})">${esc(x.given)}</td><td>${esc(x.ans)}</td><td>${esc(x.tag)}</td><td>${Math.round(x.ms/1000)}</td></tr>`).join('')+'</tbody>';
+  $('r-speed').innerHTML=`<h2>Effort and speed</h2><p style="max-width:65ch">Average ${avg} seconds per question. ${fast?`<strong>${fast} wrong answer${fast>1?'s':''} came in under 5 seconds</strong>, which points to guessing or rushing on those, not necessarily a skill gap.`:'No signs of rushed guessing.'} ${idk?`They chose “I don't know” ${idk} time${idk>1?'s':''}.`:''}</p>`;
+  $('r-log').innerHTML='<thead><tr><th>#</th><th>Course</th><th>Skill</th><th>Round</th><th>Question</th><th>Their answer</th><th>Correct</th><th>Why wrong</th><th>Sec</th></tr></thead><tbody>'+log.map((x,i)=>`<tr><td>${i+1}</td><td>${LVS[x.g]}</td><td>${esc(SKM[x.sid].n)}</td><td>${x.kind}</td><td>${esc(x.q.replace(/&lt;/g,'<').replace(/&gt;/g,'>'))}</td><td style="color:var(${x.ok?'--ok':'--red'})">${esc(x.given)}</td><td>${esc(x.ans)}</td><td>${esc(x.tag)}</td><td>${Math.round(x.ms/1000)}</td></tr>`).join('')+'</tbody>';
   REPORT_TXT=`MATH LEVEL CHECK: ${name} (${date})\nWorking level: ${lvl}\nQuestions: ${tot}, accuracy ${Math.round(ok/Math.max(1,tot)*100)}%\n\nGRADE ACCURACY\n`+GR.filter(g=>g>=start&&g<=Math.max(...log.map(x=>x.g))).map(g=>{const e=log.filter(x=>x.g===g);return`${LV[g]}: ${e.length?Math.round(e.filter(x=>x.ok).length/e.length*100)+'%':'not reached'}`}).join('\n')+`\n\nNEEDS HELP (in order)\n`+(help.map(s=>{const x=st[s.id];return`- ${s.n} (${LV[s.g]}, SOL ${s.sol}, ${x.status}): ${x.ok}/${x.n} right${x.reN?`, re-check ${Math.round(x.reAcc*100)}%`:''}. Main mistake: ${x.top}. Practice: ${s.tip}`}).join('\n')||'- none')+`\n\nMISTAKE PATTERNS\n`+tl.map(([t,v])=>`- ${t}: ${v.n}x (${[...v.s].join(', ')})`).join('\n')+`\n\nSpeed: avg ${avg}s/question, ${fast} fast wrong answers, ${idk} "I don't know".`;
   const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
   REPORT_CSV='n,course,skill,sol,round,question,answer_given,correct_answer,correct,mistake,seconds\n'+log.map((x,i)=>[i+1,q(LV[x.g]),q(SKM[x.sid].n),SKM[x.sid].sol,x.kind,q(x.q.replace(/&lt;/g,'<').replace(/&gt;/g,'>')),q(x.given),q(x.ans),x.ok?1:0,q(x.tag),Math.round(x.ms/1000)].join(',')).join('\n');
