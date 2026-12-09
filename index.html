@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Math level check</title>
+<title>K12 Check</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -43,8 +43,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <!-- START -->
 <section id="start" class="wrap">
-  <h1>Math level check</h1>
-  <p style="margin:-4px 0 8px;font-weight:600">Kindergarten through Precalculus, matched to FCPS courses and the Virginia 2023 Math SOL</p>
+  <h1>K12 Check</h1>
+  <p style="margin:-4px 0 8px;font-weight:600"><span style="background:var(--blue);color:#fff;border-radius:6px;padding:2px 10px;margin-right:8px">Math</span>Kindergarten through Precalculus, matched to FCPS courses and the Virginia 2023 Math SOL</p>
   <p class="mute" style="max-width:62ch;margin:0 0 18px">Pick where to start and where to stop. Questions climb one level at a time: Kindergarten through Grade 5, then FCPS courses Math 6, Math 7, Math 8 (Pre-Algebra), Algebra 1, Geometry, Algebra 2, Precalculus. Each skill is tied to its SOL code. Students in honors or advanced math take these courses a year or two early, so judge the result by course, not grade. Every miss triggers follow-up questions on that same skill, then a re-check round at the end shows which problems stick. The report lists exactly what your child needs help with and why answers went wrong.</p>
   <div class="paper" style="max-width:640px">
     <form id="setup" style="display:grid;gap:14px">
@@ -434,7 +434,7 @@ function report(name,date,start,log,shared){const{st,level}=analyse(log,start);s
   const fast=log.filter(x=>!x.ok&&x.ms<5000&&x.tag!=="Said I don't know").length,idk=log.filter(x=>x.tag==="Said I don't know").length,avg=Math.round(log.reduce((a,x)=>a+x.ms,0)/Math.max(1,tot)/1000);
   $('r-speed').innerHTML=`<h2>Effort and speed</h2><p style="max-width:65ch">Average ${avg} seconds per question. ${fast?`<strong>${fast} wrong answer${fast>1?'s':''} came in under 5 seconds</strong>, which points to guessing or rushing on those, not necessarily a skill gap.`:'No signs of rushed guessing.'} ${idk?`They chose “I don't know” ${idk} time${idk>1?'s':''}.`:''}</p>`;
   $('r-log').innerHTML='<thead><tr><th>#</th><th>Course</th><th>Skill</th><th>Round</th><th>Question</th><th>Their answer</th><th>Correct</th><th>Why wrong</th><th>Sec</th></tr></thead><tbody>'+log.map((x,i)=>`<tr><td>${i+1}</td><td>${LVS[x.g]}</td><td>${esc(SKM[x.sid].n)}</td><td>${x.kind}</td><td>${esc(x.q.replace(/&lt;/g,'<').replace(/&gt;/g,'>'))}</td><td style="color:var(${x.ok?'--ok':'--red'})">${esc(x.given)}</td><td>${esc(x.ans)}</td><td>${esc(x.tag)}</td><td>${Math.round(x.ms/1000)}</td></tr>`).join('')+'</tbody>';
-  REPORT_TXT=`MATH LEVEL CHECK: ${name} (${date})\nWorking level: ${lvl}\nQuestions: ${tot}, accuracy ${Math.round(ok/Math.max(1,tot)*100)}%\n\nGRADE ACCURACY\n`+GR.filter(g=>g>=start&&g<=Math.max(...log.map(x=>x.g))).map(g=>{const e=log.filter(x=>x.g===g);return`${LV[g]}: ${e.length?Math.round(e.filter(x=>x.ok).length/e.length*100)+'%':'not reached'}`}).join('\n')+`\n\nNEEDS HELP (in order)\n`+(help.map(s=>{const x=st[s.id];return`- ${s.n} (${LV[s.g]}, SOL ${s.sol}, ${x.status}): ${x.ok}/${x.n} right${x.reN?`, re-check ${Math.round(x.reAcc*100)}%`:''}. Main mistake: ${x.top}. Practice: ${s.tip}`}).join('\n')||'- none')+`\n\nMISTAKE PATTERNS\n`+tl.map(([t,v])=>`- ${t}: ${v.n}x (${[...v.s].join(', ')})`).join('\n')+`\n\nSpeed: avg ${avg}s/question, ${fast} fast wrong answers, ${idk} "I don't know".`;
+  REPORT_TXT=`K12 CHECK, MATH: ${name} (${date})\nWorking level: ${lvl}\nQuestions: ${tot}, accuracy ${Math.round(ok/Math.max(1,tot)*100)}%\n\nGRADE ACCURACY\n`+GR.filter(g=>g>=start&&g<=Math.max(...log.map(x=>x.g))).map(g=>{const e=log.filter(x=>x.g===g);return`${LV[g]}: ${e.length?Math.round(e.filter(x=>x.ok).length/e.length*100)+'%':'not reached'}`}).join('\n')+`\n\nNEEDS HELP (in order)\n`+(help.map(s=>{const x=st[s.id];return`- ${s.n} (${LV[s.g]}, SOL ${s.sol}, ${x.status}): ${x.ok}/${x.n} right${x.reN?`, re-check ${Math.round(x.reAcc*100)}%`:''}. Main mistake: ${x.top}. Practice: ${s.tip}`}).join('\n')||'- none')+`\n\nMISTAKE PATTERNS\n`+tl.map(([t,v])=>`- ${t}: ${v.n}x (${[...v.s].join(', ')})`).join('\n')+`\n\nSpeed: avg ${avg}s/question, ${fast} fast wrong answers, ${idk} "I don't know".`;
   const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
   REPORT_CSV='n,course,skill,sol,round,question,answer_given,correct_answer,correct,mistake,seconds\n'+log.map((x,i)=>[i+1,q(LV[x.g]),q(SKM[x.sid].n),SKM[x.sid].sol,x.kind,q(x.q.replace(/&lt;/g,'<').replace(/&gt;/g,'>')),q(x.given),q(x.ans),x.ok?1:0,q(x.tag),Math.round(x.ms/1000)].join(',')).join('\n');
 }
