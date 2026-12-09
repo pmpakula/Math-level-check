@@ -1,4 +1,4 @@
-# K12 Check
+# K-12 Check
 
 Adaptive placement test for kids. First subject: **Math**, Kindergarten through Precalculus, matched to the FCPS course sequence and the Virginia 2023 Mathematics Standards of Learning (99 skills, each tagged with its SOL code).
 
