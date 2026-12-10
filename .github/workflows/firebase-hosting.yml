@@ -1,5 +1,5 @@
-# Deploys the app to Firebase Hosting on every push to main.
-# Stays off until the repo variable FIREBASE_PROJECT_ID and the secret FIREBASE_SERVICE_ACCOUNT exist.
+# Deploys the app to Firebase Hosting (project k-12-check) on every push to main.
+# Skips quietly until the repo secret FIREBASE_SERVICE_ACCOUNT exists.
 name: Deploy to Firebase Hosting
 on:
   push:
@@ -7,13 +7,17 @@ on:
   workflow_dispatch:
 jobs:
   deploy:
-    if: ${{ vars.FIREBASE_PROJECT_ID != '' }}
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: FirebaseExtended/action-hosting-deploy@v0
+      - if: env.HAS_KEY != 'true'
+        run: echo "FIREBASE_SERVICE_ACCOUNT secret not set yet; skipping deploy."
+      - if: env.HAS_KEY == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          projectId: k-12-check
           channelId: live
