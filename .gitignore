@@ -1,0 +1,7 @@
+dist/
+node_modules/
+# never commit Firebase / Google service-account keys
+*adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+.env*
